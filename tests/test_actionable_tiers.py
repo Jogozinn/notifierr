@@ -57,7 +57,7 @@ def _item(result, **overrides):
     values = {
         "item_id": "tier-fixture",
         "title": "Apple iPhone 15 Pro 256GB Unlocked cracked screen powers on clean IMEI",
-        "raw_description": "Phone is fully functional except for the cracked screen.",
+        "raw_description": "Phone is fully functional except for the cracked screen. iCloud is off.",
         "total_cost": 200,
         "availability_status": "active",
         "fresh_for_active_queue": True,
@@ -98,7 +98,7 @@ def test_tier_evaluator_separates_gem_profitable_and_review():
 
 
 def test_hard_risks_and_components_never_enter_actionable_tier():
-    for hard_flag in ("icloud_locked", "blacklisted", "financed", "stolen", "motherboard_issue"):
+    for hard_flag in ("icloud_locked", "blacklisted", "bad_esn", "financed", "stolen", "motherboard_issue"):
         result = _result(hard_reject_flags=[hard_flag])
         decision = evaluate_alert_decision(_item(result), result, _settings())
         assert decision.eligible is False
@@ -108,6 +108,133 @@ def test_hard_risks_and_components_never_enter_actionable_tier():
     decision = evaluate_alert_decision(_item(component), component, _settings())
     assert decision.eligible is False
     assert "COMPONENT_OR_ACCESSORY" in decision.blocking_reasons
+
+
+def test_carrier_locked_functional_phone_keeps_carrier_known_and_can_be_profitable():
+    result = _result(positive_flags=["cracked_screen", "powers_on", "clean_imei"])
+    item = _item(
+        result,
+        title="Apple iPhone 15 Pro 256GB Verizon carrier locked cracked screen",
+        raw_description="Powers on and works except the cracked screen. Clean IMEI. iCloud is off.",
+    )
+
+    decision = evaluate_alert_decision(item, result, _settings())
+
+    assert decision.tier in {"GEM", "PROFITABLE"}
+    assert "CARRIER_UNKNOWN" not in decision.soft_warnings
+
+
+def test_missing_icloud_status_does_not_demote_otherwise_gem_listing():
+    result = _result()
+    item = _item(result, title="Apple iPhone 15 Pro 256GB cracked screen", raw_description="")
+
+    decision = evaluate_alert_decision(item, result, _settings())
+
+    assert decision.tier == "GEM"
+    assert "ICLOUD_UNVERIFIED" in decision.soft_warnings
+
+
+def test_explicit_unknown_icloud_is_a_warning_not_an_eligibility_block():
+    result = _result(risk_flags=["unknown_icloud"])
+    item = _item(
+        result,
+        title="Apple iPhone 15 Pro 256GB cracked screen",
+        raw_description="iCloud status unknown.",
+    )
+
+    decision = evaluate_alert_decision(item, result, _settings())
+
+    assert decision.tier == "GEM"
+    assert "ICLOUD_UNVERIFIED" in decision.soft_warnings
+    assert "SOFT_RISK_UNKNOWN_ICLOUD" in decision.soft_warnings
+
+
+def test_carrier_locked_phone_with_unmentioned_icloud_keeps_normal_tier():
+    result = _result(positive_flags=["cracked_screen", "powers_on", "clean_imei"])
+    item = _item(
+        result,
+        title="Apple iPhone 15 Pro 256GB AT&T carrier locked cracked screen",
+        raw_description="Powers on and works except the cracked screen. Clean IMEI.",
+    )
+
+    decision = evaluate_alert_decision(item, result, _settings())
+
+    assert decision.tier in {"GEM", "PROFITABLE"}
+    assert "ICLOUD_UNVERIFIED" in decision.soft_warnings
+    assert "SOFT_RISK_ACTIVATION_LOCK_REPORTED" not in decision.soft_warnings
+
+
+def test_seller_reported_icloud_clear_is_not_independent_verification():
+    result = _result()
+    item = _item(
+        result,
+        title="Apple iPhone 15 Pro 256GB cracked screen",
+        raw_description="iCloud unlocked; cracked screen.",
+    )
+
+    decision = evaluate_alert_decision(item, result, _settings())
+
+    assert decision.tier == "GEM"
+    assert "ICLOUD_STATUS_SELLER_REPORTED" in decision.soft_warnings
+    assert "ICLOUD_UNVERIFIED" not in decision.soft_warnings
+
+
+def test_find_my_on_and_unverified_ownership_cannot_be_gem_or_profitable():
+    for risk, description in (
+        ("activation_lock_reported", "Find My ON. Seller says they can remove it in person."),
+        ("ownership_unverified", "Ownership unknown; seller cannot verify the owner."),
+    ):
+        result = _result(risk_flags=[risk])
+        item = _item(
+            result,
+            title="Apple iPhone 15 Pro 256GB cracked screen",
+            raw_description=description,
+        )
+
+        decision = evaluate_alert_decision(item, result, _settings())
+
+        assert decision.tier == "REVIEW"
+        if risk == "activation_lock_reported":
+            assert "ACTIVATION_LOCK_REPORTED" in decision.soft_warnings
+            assert "ICLOUD_UNVERIFIED" not in decision.soft_warnings
+        else:
+            assert "ICLOUD_UNVERIFIED" in decision.soft_warnings
+        assert "SOFT_RISK_" + risk.upper() in decision.soft_warnings
+
+
+def test_seller_promised_icloud_removal_stays_manual_review():
+    result = _result(risk_flags=["icloud_removal_promised"])
+    item = _item(
+        result,
+        title="Apple iPhone 15 Pro 256GB cracked screen",
+        raw_description="Seller can remove iCloud after purchase.",
+    )
+
+    decision = evaluate_alert_decision(item, result, _settings())
+
+    assert decision.tier == "REVIEW"
+    assert "ICLOUD_UNVERIFIED" in decision.soft_warnings
+    assert "ICLOUD_REMOVAL_PROMISED" in decision.soft_warnings
+    assert "SOFT_RISK_ICLOUD_REMOVAL_PROMISED" in decision.soft_warnings
+
+
+def test_incomplete_promising_listing_stays_in_manual_review():
+    result = _result(
+        profit_low=-40,
+        profit_mid=140,
+        profit_high=240,
+        parts_pricing_status="missing",
+        estimated_parts_cost_available=False,
+        whole_phone_confidence_passed=False,
+        whole_phone_score=4,
+    )
+    item = _item(result, raw_description="")
+
+    decision = evaluate_alert_decision(item, result, _settings())
+
+    assert decision.tier == "REVIEW"
+    assert "DESCRIPTION_MISSING" in decision.soft_warnings
+    assert "ICLOUD_UNVERIFIED" in decision.soft_warnings
 
 
 def test_face_id_failure_is_a_repairable_issue_not_a_catastrophic_reject():

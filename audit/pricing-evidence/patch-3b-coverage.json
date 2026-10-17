@@ -1,0 +1,140 @@
+{
+  "as_of_local": "2026-10-16",
+  "shadow_import": {
+    "individual_completed_sales": 10,
+    "aggregate_benchmarks": 47,
+    "supplier_quotes": 33,
+    "rejected_rows": 0,
+    "supplier_counts": {
+      "injuredgadgets": 8,
+      "mobilesentrix": 16,
+      "repairpartsusa": 9
+    },
+    "source_models": [
+      "iPhone 15 Pro",
+      "iPhone 15 Pro Max",
+      "iPhone 16",
+      "iPhone 16 Pro",
+      "iPhone 16 Pro Max",
+      "iPhone 17 Pro",
+      "iPhone 17 Pro Max"
+    ],
+    "quote_skus_present": 11,
+    "supplier_shipping_amounts_present": 0,
+    "price_freshness_by_importer": {
+      "within_target": 33
+    },
+    "stock_freshness_by_importer": {
+      "within_target": 33
+    },
+    "stock_availability_not_checkout_verified": 33
+  },
+  "individual_sale_coverage": {
+    "carrier_counts": {
+      "unlocked": 8,
+      "att": 1,
+      "t-mobile": 1
+    },
+    "model_storage_carrier_segments": 7,
+    "model_storage_segments": {
+      "iPhone 15 Pro Max 256GB": 2,
+      "iPhone 16 Pro 256GB": 3,
+      "iPhone 16 Pro Max 256GB": 2,
+      "iPhone 16 128GB": 1,
+      "iPhone 17 Pro 512GB": 1,
+      "iPhone 15 Pro 128GB": 1
+    },
+    "condition_repair_disclosure_segments": 8
+  },
+  "aggregate_coverage": {
+    "models": 7,
+    "rows": 47,
+    "oct04_repository_research_rows": 23,
+    "oct16_swappa_page_rows": 24,
+    "freshness_by_vintage": {
+      "2026-10-04": {
+        "stale": 23
+      },
+      "2026-10-16": {
+        "within_target": 24
+      }
+    },
+    "carrier_specific": false,
+    "individual_sample_count_available": false
+  },
+  "archived_target_listing_cohort": {
+    "target_model_listing_rows": 111,
+    "eligible_alert_decisions": 22,
+    "bucket_counts": {
+      "watch": 41,
+      "profitable": 8,
+      "avoid": 17,
+      "needs_data": 24,
+      "review": 13,
+      "good": 7,
+      "gem": 1
+    },
+    "evaluated_listings": 20,
+    "with_all_part_costs_from_captured_quotes": 15,
+    "with_profit_scenario": 15,
+    "missing_repair_quote": 5
+  },
+  "data_confidence": {
+    "individual_sale_price_and_closed_status": "high when Swappa page explicitly showed SOLD and closed date; low segment representativeness because only 10 observations",
+    "sale_condition_and_repair_match": "low_to_moderate; disclosed per record but sparse/no matched repair-condition sample depth",
+    "aggregate_resale_benchmarks": "low_to_moderate directional only; guide states average sale but exposes no transaction count or repair/carrier match for storage-row averages",
+    "supplier_public_price": "moderate source traceability; low checkout certainty because no completed cart/order, no landed supplier shipping, and most rows lack SKU",
+    "supplier_stock": "low; public page status only and not checkout verified",
+    "historical_listing_profit": "low; archive purchase_total not proof of purchase/accepted amount, shipping and several expenses absent, repair resale evidence not disclosure-matched",
+    "repository_oct04_aggregates": "low-to-moderate; sourced as Swappa average-sale guide benchmarks and sample_size=0, not transactions"
+  },
+  "historical_review_archive": {
+    "source": "audit/research-bundles/notifierr-research-2026-10-04..2026-10-14.jsonl.gz",
+    "target_model_listing_rows": 883,
+    "unique_item_ids": 883,
+    "listing_date_range": [
+      "2024-08-10",
+      "2026-10-14"
+    ],
+    "outcome_records_present": 0,
+    "bucket_counts": {
+      "watch": 296,
+      "needs_data": 480,
+      "profitable": 8,
+      "avoid": 47,
+      "good": 38,
+      "review": 13,
+      "gem": 1
+    },
+    "eligible_profitable_review_gem": 22,
+    "leading_blockers": {
+      "SCORE_BELOW_USER_MINIMUM": 795,
+      "EXPECTED_PROFIT_BELOW_REVIEW_MINIMUM": 788,
+      "RESALE_UNAVAILABLE": 550,
+      "LISTING_TOO_OLD": 371,
+      "LISTING_STALE": 302,
+      "RESEARCH_ENRICHMENT_REQUIRES_REVIEW": 58,
+      "LISTING_UNAVAILABLE": 10,
+      "HARD_RISK_NO_POWER": 9,
+      "HARD_RISK_WATER_DAMAGE": 8,
+      "HARD_RISK_ACTIVATION_LOCKED": 7,
+      "HARD_RISK_FINANCED": 6,
+      "HARD_RISK_BENT_FRAME": 5
+    },
+    "hard_risk_flag_counts": {
+      "motherboard": 2,
+      "bent_frame": 5,
+      "does_not_turn_on": 3,
+      "old_model_ignored": 5,
+      "no_power": 9,
+      "water_damage": 8,
+      "financed": 6,
+      "motherboard_issue": 1,
+      "activation_locked": 7,
+      "blacklisted": 1,
+      "logic_board": 3,
+      "bad_esn": 3,
+      "icloud_locked": 2
+    }
+  }
+}

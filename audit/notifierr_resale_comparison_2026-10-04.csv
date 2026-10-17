@@ -1,0 +1,51 @@
+model,storage,old_mid,swappa_avg_sale,swappa_avg_list,delta_dollars,delta_percent,candidate_low,candidate_mid,candidate_high,source
+iPhone 13,128GB,282,245,282,-37,-13.1,220,245,270,https://swappa.com/prices/apple-iphone-13
+iPhone 13,256GB,309,257,347,-52,-16.8,231,257,283,https://swappa.com/prices/apple-iphone-13
+iPhone 13,512GB,437,347,378,-90,-20.6,312,347,378,https://swappa.com/prices/apple-iphone-13
+iPhone 13 Pro,128GB,389,296,394,-93,-23.9,266,296,326,https://swappa.com/prices/apple-iphone-13-pro
+iPhone 13 Pro,256GB,402,330,456,-72,-17.9,297,330,363,https://swappa.com/prices/apple-iphone-13-pro
+iPhone 13 Pro,512GB,444,461,424,17,3.8,415,461,461,https://swappa.com/prices/apple-iphone-13-pro
+iPhone 13 Pro,1TB,589,433,664,-156,-26.5,390,433,476,https://swappa.com/prices/apple-iphone-13-pro
+iPhone 13 Pro Max,128GB,453,364,453,-89,-19.6,328,364,400,https://swappa.com/prices/apple-iphone-13-pro-max
+iPhone 13 Pro Max,256GB,490,383,480,-107,-21.8,345,383,421,https://swappa.com/prices/apple-iphone-13-pro-max
+iPhone 13 Pro Max,512GB,534,426,522,-108,-20.2,383,426,469,https://swappa.com/prices/apple-iphone-13-pro-max
+iPhone 13 Pro Max,1TB,560,497,537,-63,-11.2,447,497,537,https://swappa.com/prices/apple-iphone-13-pro-max
+iPhone 14,128GB,348,284,337,-64,-18.4,256,284,312,https://swappa.com/prices/apple-iphone-14
+iPhone 14,256GB,363,318,345,-45,-12.4,286,318,345,https://swappa.com/prices/apple-iphone-14
+iPhone 14,512GB,390,377,404,-13,-3.3,339,377,404,https://swappa.com/prices/apple-iphone-14
+iPhone 14 Pro,128GB,433,361,469,-72,-16.6,325,361,397,https://swappa.com/prices/apple-iphone-14-pro
+iPhone 14 Pro,256GB,470,396,495,-74,-15.7,356,396,436,https://swappa.com/prices/apple-iphone-14-pro
+iPhone 14 Pro,512GB,727,435,676,-292,-40.2,392,435,479,https://swappa.com/prices/apple-iphone-14-pro
+iPhone 14 Pro,1TB,563,479,660,-84,-14.9,431,479,527,https://swappa.com/prices/apple-iphone-14-pro
+iPhone 14 Pro Max,128GB,509,446,531,-63,-12.4,401,446,491,https://swappa.com/prices/apple-iphone-14-pro-max
+iPhone 14 Pro Max,256GB,556,472,580,-84,-15.1,425,472,519,https://swappa.com/prices/apple-iphone-14-pro-max
+iPhone 14 Pro Max,512GB,593,518,618,-75,-12.6,466,518,570,https://swappa.com/prices/apple-iphone-14-pro-max
+iPhone 14 Pro Max,1TB,638,537,746,-101,-15.8,483,537,591,https://swappa.com/prices/apple-iphone-14-pro-max
+iPhone 15,128GB,443,385,438,-58,-13.1,346,385,424,https://swappa.com/prices/apple-iphone-15
+iPhone 15,256GB,447,470,509,23,5.1,423,470,509,https://swappa.com/prices/apple-iphone-15
+iPhone 15,512GB,544,505,474,-39,-7.2,454,505,505,https://swappa.com/prices/apple-iphone-15
+iPhone 15 Pro,128GB,561,491,562,-70,-12.5,442,491,540,https://swappa.com/prices/apple-iphone-15-pro
+iPhone 15 Pro,256GB,573,531,588,-42,-7.3,478,531,584,https://swappa.com/prices/apple-iphone-15-pro
+iPhone 15 Pro,512GB,636,562,666,-74,-11.6,506,562,618,https://swappa.com/prices/apple-iphone-15-pro
+iPhone 15 Pro,1TB,820,578,665,-242,-29.5,520,578,636,https://swappa.com/prices/apple-iphone-15-pro
+iPhone 15 Pro Max,256GB,645,582,654,-63,-9.8,524,582,640,https://swappa.com/prices/apple-iphone-15-pro-max
+iPhone 15 Pro Max,512GB,711,626,722,-85,-12.0,563,626,689,https://swappa.com/prices/apple-iphone-15-pro-max
+iPhone 15 Pro Max,1TB,709,707,781,-2,-0.3,636,707,778,https://swappa.com/prices/apple-iphone-15-pro-max
+iPhone 16,128GB,619,530,590,-89,-14.4,477,530,583,https://swappa.com/prices/apple-iphone-16
+iPhone 16,256GB,663,599,666,-64,-9.7,539,599,659,https://swappa.com/prices/apple-iphone-16
+iPhone 16,512GB,760,685,744,-75,-9.9,616,685,744,https://swappa.com/prices/apple-iphone-16
+iPhone 16 Pro,128GB,730,652,706,-78,-10.7,587,652,706,https://swappa.com/prices/apple-iphone-16-pro
+iPhone 16 Pro,256GB,772,701,783,-71,-9.2,631,701,771,https://swappa.com/prices/apple-iphone-16-pro
+iPhone 16 Pro,512GB,861,765,829,-96,-11.1,688,765,829,https://swappa.com/prices/apple-iphone-16-pro
+iPhone 16 Pro,1TB,895,860,914,-35,-3.9,774,860,914,https://swappa.com/prices/apple-iphone-16-pro
+iPhone 16 Pro Max,256GB,859,750,827,-109,-12.7,675,750,825,https://swappa.com/prices/apple-iphone-16-pro-max
+iPhone 16 Pro Max,512GB,868,800,915,-68,-7.8,720,800,880,https://swappa.com/prices/apple-iphone-16-pro-max
+iPhone 16 Pro Max,1TB,977,884,987,-93,-9.5,796,884,972,https://swappa.com/prices/apple-iphone-16-pro-max
+iPhone 17,256GB,743,729,787,-14,-1.9,656,729,787,https://swappa.com/prices/apple-iphone-17
+iPhone 17,512GB,989,887,888,-102,-10.3,798,887,888,https://swappa.com/prices/apple-iphone-17
+iPhone 17 Pro,256GB,1064,911,1018,-153,-14.4,820,911,1002,https://swappa.com/prices/apple-iphone-17-pro
+iPhone 17 Pro,512GB,1300,1038,1137,-262,-20.2,934,1038,1137,https://swappa.com/prices/apple-iphone-17-pro
+iPhone 17 Pro,1TB,1448,1059,1400,-389,-26.9,953,1059,1165,https://swappa.com/prices/apple-iphone-17-pro
+iPhone 17 Pro Max,256GB,1226,1017,1100,-209,-17.0,915,1017,1100,https://swappa.com/prices/apple-iphone-17-pro-max
+iPhone 17 Pro Max,512GB,1455,1122,1221,-333,-22.9,1010,1122,1221,https://swappa.com/prices/apple-iphone-17-pro-max
+iPhone 17 Pro Max,1TB,1598,1209,1465,-389,-24.3,1088,1209,1330,https://swappa.com/prices/apple-iphone-17-pro-max

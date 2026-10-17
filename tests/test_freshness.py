@@ -163,6 +163,7 @@ def test_scan_summary_counts_fresh_new_stale_and_does_not_resend_alerts(monkeypa
         "item_id": "fresh-scan",
         "title": "Apple iPhone 14 128GB Unlocked Cracked Screen Powers On Clean IMEI",
         "condition": "Used",
+        "raw_description": "Only issue is cracked screen. Face ID works. iCloud is off.",
         "total_cost": 180,
         "found_at": _iso(minutes_ago=20),
         "item_origin_at": _iso(minutes_ago=20),

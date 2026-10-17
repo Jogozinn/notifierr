@@ -118,6 +118,7 @@ def _listing(item_id: str = "shared-item") -> dict[str, object]:
         "item_id": item_id,
         "title": "Apple iPhone 14 128GB Unlocked Cracked Screen Powers On Clean IMEI",
         "condition": "Used",
+        "raw_description": "Only issue is cracked screen. Face ID works. iCloud is off.",
         "price": 160,
         "shipping": 20,
         "total_cost": 180,

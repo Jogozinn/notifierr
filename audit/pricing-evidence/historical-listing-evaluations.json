@@ -1,0 +1,2058 @@
+{
+  "as_of": "2026-10-16",
+  "source_archive": "audit/research-codex-input/review-evidence.jsonl",
+  "count": 20,
+  "method": "Existing backend.profitability.calculate_cash_profit; Swappa guide avg sale typical and 90% sensitivity; guide values not condition/repair matched; acquisition total from archived purchase_total, not verified; costs absent from supplier evidence are not fabricated. Explicit screen/backglass/battery defects stated in archived listing titles were added to archived positive flags; absent original description text remains a manual check. Explicit screen/backglass/battery defects stated in archived listing titles were added to archived positive flags; absent original description text remains a manual check.",
+  "results": [
+    {
+      "item_id": "327388149101",
+      "source_url": "https://www.ebay.com/itm/327388149101",
+      "listing_date": "2026-10-04T17:31:25.000Z",
+      "model": "iPhone 15 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "unlocked",
+      "title": "Apple iPhone 15 Pro Max 256GB Unlocked \u2013 Cracked Screen & Back Glass \u2013 READ",
+      "seller_described_defects": [
+        "backglass",
+        "screen"
+      ],
+      "archive_price_field": 250.0,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 137.46,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        },
+        {
+          "repair": "screen",
+          "part_cost": 39.75,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 177.21,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 575,
+        "conservative_swappa_scenario": 517.5,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 517.5,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": 35.67,
+          "risk_adjusted_profit": 35.67,
+          "max_purchase_price_100": 185.67,
+          "max_purchase_price_150": 135.67,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 575,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": 89.38,
+          "risk_adjusted_profit": 89.38,
+          "max_purchase_price_100": 239.38,
+          "max_purchase_price_150": 189.38,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 168.0,
+        "profit_floor": 38.0,
+        "profit_upside": 211.0,
+        "repair_estimate": 127.0,
+        "resale_expected": 645.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_UNAVAILABLE"
+        ],
+        "manual_review_reason": "Low-confidence pricing needs stronger profit; Profit depends on mint resale; Parts estimate not verified; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap; Listing ended",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass",
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "137765193801",
+      "source_url": "https://www.ebay.com/itm/137765193801",
+      "listing_date": "2026-09-22T04:43:09.000Z",
+      "model": "iPhone 15 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "unknown",
+      "title": "Apple iPhone 15 Pro Max 256 GB Black Titanium ATT Bad Battery",
+      "seller_described_defects": [
+        "battery"
+      ],
+      "archive_price_field": 350.0,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "battery",
+          "part_cost": 33.97,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 33.97,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 575,
+        "conservative_swappa_scenario": 517.5,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 517.5,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": 78.91,
+          "risk_adjusted_profit": 78.91,
+          "max_purchase_price_100": 328.91,
+          "max_purchase_price_150": 278.91,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 575,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": 132.62,
+          "risk_adjusted_profit": 132.62,
+          "max_purchase_price_100": 382.62,
+          "max_purchase_price_150": 332.62,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier status unknown; no carrier-specific resale adjustment applied.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 51.13,
+        "profit_floor": -3.05,
+        "profit_upside": 99.3,
+        "repair_estimate": 22.0,
+        "resale_expected": 582.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative; Low-confidence pricing needs stronger profit; Parts estimate not verified; Description supports whole-phone review; Pricing confidence prevents Best P",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "battery"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "800754116140",
+      "source_url": "https://www.ebay.com/itm/800754116140",
+      "listing_date": "2026-10-03T20:42:57.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "other",
+      "title": "iPhone 16 Pro Max Cricket Cracked Back No Face ID Bad Front Cam Scratches",
+      "seller_described_defects": [
+        "backglass"
+      ],
+      "archive_price_field": 369.99,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 135.0,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 135.0,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 96.48,
+          "risk_adjusted_profit": 96.48,
+          "max_purchase_price_100": 366.47,
+          "max_purchase_price_150": 316.47,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 166.26,
+          "risk_adjusted_profit": 166.26,
+          "max_purchase_price_100": 436.25,
+          "max_purchase_price_150": 386.25,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 160.06,
+        "profit_floor": 90.01,
+        "profit_upside": 230.11,
+        "repair_estimate": 39.0,
+        "resale_expected": 750.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Description supports whole-phone review",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "377539777720",
+      "source_url": "https://www.ebay.com/itm/377539777720",
+      "listing_date": "2026-10-03T00:40:26.000Z",
+      "model": "iPhone 16",
+      "storage": "128GB",
+      "carrier_status": "att",
+      "title": "Apple iPhone 16 - 128GB - Pink (AT&T) CRACKED BACK / 0% BATTERY / READ DESC",
+      "seller_described_defects": [
+        "backglass",
+        "battery"
+      ],
+      "archive_price_field": 259.99,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": null,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "missing_verified_price"
+        },
+        {
+          "repair": "battery",
+          "part_cost": 15.49,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": null,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 530,
+        "conservative_swappa_scenario": 477.0,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 477.0,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": null,
+          "risk_adjusted_profit": null,
+          "max_purchase_price_100": null,
+          "max_purchase_price_150": null,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Configured purchase tax rate applied to item price plus inbound shipping.",
+            "Required repair cost is incomplete; profit and buying ceiling are unavailable."
+          ]
+        },
+        "typical": {
+          "resale": 530,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": null,
+          "risk_adjusted_profit": null,
+          "max_purchase_price_100": null,
+          "max_purchase_price_150": null,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Configured purchase tax rate applied to item price plus inbound shipping.",
+            "Required repair cost is incomplete; profit and buying ceiling are unavailable."
+          ]
+        }
+      },
+      "human_review": [
+        "One or more repair costs are missing; no cash profit or purchase ceiling can be calculated.",
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes.",
+        "One or more title/flag repair needs lack a captured model-specific part quote; cash profit and ceiling are unavailable."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 59.57,
+        "profit_floor": 10.06,
+        "profit_upside": 109.07,
+        "repair_estimate": 70.0,
+        "resale_expected": 530.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Low-confidence pricing needs stronger profit; Profit depends on mint resale; High-resale model needs stronger verification; Parts estimate not verified; Description supports whole-pho",
+        "risk_flags": [
+          "for_parts",
+          "as_is",
+          "untested"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass",
+          "battery"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "189042341125",
+      "source_url": "https://www.ebay.com/itm/189042341125",
+      "listing_date": "2026-10-04T20:47:16.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "unlocked",
+      "title": "Apple iPhone 16 Pro Max 256GB Unlocked cracked back ",
+      "seller_described_defects": [
+        "backglass"
+      ],
+      "archive_price_field": 495.0,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 135.0,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 135.0,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": -28.53,
+          "risk_adjusted_profit": -28.53,
+          "max_purchase_price_100": 366.47,
+          "max_purchase_price_150": 316.47,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 41.25,
+          "risk_adjusted_profit": 41.25,
+          "max_purchase_price_100": 436.25,
+          "max_purchase_price_150": 386.25,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 220.0,
+        "profit_floor": 30.0,
+        "profit_upside": 344.0,
+        "repair_estimate": 39.0,
+        "resale_expected": 859.0,
+        "bucket": "profitable",
+        "eligible": true,
+        "blocking_reasons": [],
+        "manual_review_reason": "Listing sold",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "189023082715",
+      "source_url": "https://www.ebay.com/itm/189023082715",
+      "listing_date": "2026-10-01T08:49:31.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "att",
+      "title": "Apple iPhone 16 Pro Max - 256GB (AT&T ONLY) BAD LCD - CRACKED -AS IS  (c317)",
+      "seller_described_defects": [
+        "backglass",
+        "screen"
+      ],
+      "archive_price_field": 358.97,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 135.0,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        },
+        {
+          "repair": "screen",
+          "part_cost": 61.15,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 196.15,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 46.35,
+          "risk_adjusted_profit": 46.35,
+          "max_purchase_price_100": 305.32,
+          "max_purchase_price_150": 255.32,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 116.13,
+          "risk_adjusted_profit": 116.13,
+          "max_purchase_price_100": 375.1,
+          "max_purchase_price_150": 325.1,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 48.78,
+        "profit_floor": -21.27,
+        "profit_upside": 118.83,
+        "repair_estimate": 161.3,
+        "resale_expected": 750.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [
+          "backglass"
+        ],
+        "title_inferred": [
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "227552298664",
+      "source_url": "https://www.ebay.com/itm/227552298664",
+      "listing_date": "2026-10-04T21:46:22.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "unlocked",
+      "title": "iPhone 16 Pro Max 256 GB ,  factory unlocked,  with cracked back",
+      "seller_described_defects": [
+        "backglass"
+      ],
+      "archive_price_field": 599.95,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 135.0,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 135.0,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": -133.48,
+          "risk_adjusted_profit": -133.48,
+          "max_purchase_price_100": 366.47,
+          "max_purchase_price_150": 316.47,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": -63.7,
+          "risk_adjusted_profit": -63.7,
+          "max_purchase_price_100": 436.25,
+          "max_purchase_price_150": 386.25,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 115.05,
+        "profit_floor": -74.95,
+        "profit_upside": 239.05,
+        "repair_estimate": 39.0,
+        "resale_expected": 859.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_UNAVAILABLE"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative; Profit depends on mint resale; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap; L",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "188943830442",
+      "source_url": "https://www.ebay.com/itm/188943830442",
+      "listing_date": "2026-09-17T17:55:09.000Z",
+      "model": "iPhone 15 Pro Max",
+      "storage": "512GB",
+      "carrier_status": "att",
+      "title": "Apple iPhone 15 Pro Max - 512GB ATT ONLY/BAD LCD/CRACKED BACKGLASS/FOR PARTS",
+      "seller_described_defects": [
+        "backglass",
+        "screen"
+      ],
+      "archive_price_field": 303.99,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 137.46,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        },
+        {
+          "repair": "screen",
+          "part_cost": 39.75,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 177.21,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 595,
+        "conservative_swappa_scenario": 535.5,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 535.5,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": -1.5,
+          "risk_adjusted_profit": -1.5,
+          "max_purchase_price_100": 202.49,
+          "max_purchase_price_150": 152.49,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 595,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": 54.07,
+          "risk_adjusted_profit": 54.07,
+          "max_purchase_price_100": 258.06,
+          "max_purchase_price_150": 208.06,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 59.24,
+        "profit_floor": 6.39,
+        "profit_upside": 118.08,
+        "repair_estimate": 95.0,
+        "resale_expected": 626.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Low-confidence pricing needs stronger profit; Parts estimate not verified",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass",
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "189020821179",
+      "source_url": "https://www.ebay.com/itm/189020821179",
+      "listing_date": "2026-09-30T21:44:17.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "other",
+      "title": "Apple iPhone 16 Pro Max - 256GB (SPECTRUM ONLY) BAD LCD - RESTORE ERROR   (#C49)",
+      "seller_described_defects": [
+        "backglass",
+        "screen"
+      ],
+      "archive_price_field": 368.97,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 135.0,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        },
+        {
+          "repair": "screen",
+          "part_cost": 61.15,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 196.15,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 36.35,
+          "risk_adjusted_profit": 36.35,
+          "max_purchase_price_100": 305.32,
+          "max_purchase_price_150": 255.32,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 106.13,
+          "risk_adjusted_profit": 106.13,
+          "max_purchase_price_100": 375.1,
+          "max_purchase_price_150": 325.1,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 38.78,
+        "profit_floor": -31.27,
+        "profit_upside": 108.83,
+        "repair_estimate": 161.3,
+        "resale_expected": 750.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [
+          "backglass"
+        ],
+        "title_inferred": [
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "189039815077",
+      "source_url": "https://www.ebay.com/itm/189039815077",
+      "listing_date": "2026-10-04T04:01:39.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "t-mobile",
+      "title": "Apple iPhone 16 Pro Max - 256GB (T-Mobile ONLY) BAD LCD - BAD CAM -AS IS  (M773)",
+      "seller_described_defects": [
+        "screen"
+      ],
+      "archive_price_field": 388.97,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "screen",
+          "part_cost": 61.15,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 61.15,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 151.35,
+          "risk_adjusted_profit": 151.35,
+          "max_purchase_price_100": 440.32,
+          "max_purchase_price_150": 390.32,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 221.13,
+          "risk_adjusted_profit": 221.13,
+          "max_purchase_price_100": 510.1,
+          "max_purchase_price_150": 460.1,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 57.78,
+        "profit_floor": -12.27,
+        "profit_upside": 127.83,
+        "repair_estimate": 122.3,
+        "resale_expected": 750.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative; Profit depends on mint resale; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "188777863679",
+      "source_url": "https://www.ebay.com/itm/188777863679",
+      "listing_date": "2026-08-11T19:21:37.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "other",
+      "title": "Apple iPhone 16 Pro Max XFINITY ONLY 256 GB BAD LCD/CRACKED BACKGLASS/FOR PARTS",
+      "seller_described_defects": [
+        "backglass",
+        "screen"
+      ],
+      "archive_price_field": 380.0,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 135.0,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        },
+        {
+          "repair": "screen",
+          "part_cost": 61.15,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 196.15,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 25.32,
+          "risk_adjusted_profit": 25.32,
+          "max_purchase_price_100": 305.32,
+          "max_purchase_price_150": 255.32,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 95.1,
+          "risk_adjusted_profit": 95.1,
+          "max_purchase_price_100": 375.1,
+          "max_purchase_price_150": 325.1,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 66.75,
+        "profit_floor": -3.3,
+        "profit_upside": 136.8,
+        "repair_estimate": 122.3,
+        "resale_expected": 750.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative; Profit depends on mint resale",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass",
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "189037985093",
+      "source_url": "https://www.ebay.com/itm/189037985093",
+      "listing_date": "2026-10-03T14:35:30.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "t-mobile",
+      "title": "Apple iPhone 16 Pro Max TMOBILE ONLY 256 GB BAD LCD/CRACKED BACKGLASS/FOR PARTS",
+      "seller_described_defects": [
+        "backglass",
+        "screen"
+      ],
+      "archive_price_field": 365.74,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": 135.0,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        },
+        {
+          "repair": "screen",
+          "part_cost": 61.15,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 196.15,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 39.58,
+          "risk_adjusted_profit": 39.58,
+          "max_purchase_price_100": 305.32,
+          "max_purchase_price_150": 255.32,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 109.36,
+          "risk_adjusted_profit": 109.36,
+          "max_purchase_price_100": 375.1,
+          "max_purchase_price_150": 325.1,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 81.01,
+        "profit_floor": 10.96,
+        "profit_upside": 151.06,
+        "repair_estimate": 122.3,
+        "resale_expected": 750.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Profit depends on mint resale",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass",
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "318926260917",
+      "source_url": "https://www.ebay.com/itm/318926260917",
+      "listing_date": "2026-09-27T21:20:16.000Z",
+      "model": "iPhone 16 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "unlocked",
+      "title": "Apple iPhone 16 Pro Max - 256GB (Unlocked) Bad LCD - Bad Cams - AS IS (#e26)",
+      "seller_described_defects": [
+        "screen"
+      ],
+      "archive_price_field": 408.98,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "screen",
+          "part_cost": 61.15,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 61.15,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 747,
+        "conservative_swappa_scenario": 672.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 672.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 131.34,
+          "risk_adjusted_profit": 131.34,
+          "max_purchase_price_100": 440.32,
+          "max_purchase_price_150": 390.32,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 747,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 201.12,
+          "risk_adjusted_profit": 201.12,
+          "max_purchase_price_100": 510.1,
+          "max_purchase_price_150": 460.1,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 37.77,
+        "profit_floor": -32.28,
+        "profit_upside": 107.82,
+        "repair_estimate": 122.3,
+        "resale_expected": 750.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative",
+        "risk_flags": [
+          "for_parts",
+          "as_is"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "407248094871",
+      "source_url": "https://www.ebay.com/itm/407248094871",
+      "listing_date": "2026-09-26T22:32:00.000Z",
+      "model": "iPhone 16 Pro",
+      "storage": "128GB",
+      "carrier_status": "other",
+      "title": "Apple iPhone 16 Pro 128GB - AT&T & Cricket - Cracked Back- Front Display Spot",
+      "seller_described_defects": [
+        "backglass",
+        "screen"
+      ],
+      "archive_price_field": 349.99,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": null,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "missing_verified_price"
+        },
+        {
+          "repair": "screen",
+          "part_cost": 51.14,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": null,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 646,
+        "conservative_swappa_scenario": 581.4,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 581.4,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": null,
+          "risk_adjusted_profit": null,
+          "max_purchase_price_100": null,
+          "max_purchase_price_150": null,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Configured purchase tax rate applied to item price plus inbound shipping.",
+            "Required repair cost is incomplete; profit and buying ceiling are unavailable."
+          ]
+        },
+        "typical": {
+          "resale": 646,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": null,
+          "risk_adjusted_profit": null,
+          "max_purchase_price_100": null,
+          "max_purchase_price_150": null,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Configured purchase tax rate applied to item price plus inbound shipping.",
+            "Required repair cost is incomplete; profit and buying ceiling are unavailable."
+          ]
+        }
+      },
+      "human_review": [
+        "One or more repair costs are missing; no cash profit or purchase ceiling can be calculated.",
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes.",
+        "One or more title/flag repair needs lack a captured model-specific part quote; cash profit and ceiling are unavailable."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 103.52,
+        "profit_floor": 48.81,
+        "profit_upside": 153.96,
+        "repair_estimate": 34.0,
+        "resale_expected": 652.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Profit depends on mint resale",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass",
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "227484658955",
+      "source_url": "https://www.ebay.com/itm/227484658955",
+      "listing_date": "2026-08-20T22:29:55.000Z",
+      "model": "iPhone 17 Pro",
+      "storage": "256GB",
+      "carrier_status": "att",
+      "title": "Apple iPhone 17 Pro A3256 256GB Blue AT&T Only Cracked Screen #H29",
+      "seller_described_defects": [
+        "screen"
+      ],
+      "archive_price_field": 539.95,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "screen",
+          "part_cost": 51.14,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 51.14,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 917,
+        "conservative_swappa_scenario": 825.3,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 825.3,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 153.29,
+          "risk_adjusted_profit": 153.29,
+          "max_purchase_price_100": 593.24,
+          "max_purchase_price_150": 543.24,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 917,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 238.95,
+          "risk_adjusted_profit": 238.95,
+          "max_purchase_price_100": 678.9,
+          "max_purchase_price_150": 628.9,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 71.48,
+        "profit_floor": -13.52,
+        "profit_upside": 152.48,
+        "repair_estimate": 103.0,
+        "resale_expected": 911.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative; Low-confidence pricing needs stronger profit; Profit depends on mint resale; High-resale model needs stronger verification; Parts estimate not verifie",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "117445753859",
+      "source_url": "https://www.ebay.com/itm/117445753859",
+      "listing_date": "2026-10-04T00:05:08.000Z",
+      "model": "iPhone 15 Pro",
+      "storage": "128GB",
+      "carrier_status": "t-mobile",
+      "title": "Apple iPhone 15 Pro - 128 GB - BlueTitanium (T-Mobile) READ - Cracked Back",
+      "seller_described_defects": [
+        "backglass"
+      ],
+      "archive_price_field": 289.99,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": null,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "missing_verified_price"
+        }
+      ],
+      "parts_total": null,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": null,
+      "evaluations": {},
+      "human_review": [
+        "One or more repair costs are missing; no cash profit or purchase ceiling can be calculated.",
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "No exact model/storage Swappa resale benchmark is available in captured evidence.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes.",
+        "One or more title/flag repair needs lack a captured model-specific part quote; cash profit and ceiling are unavailable."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 25.14,
+        "profit_floor": -20.63,
+        "profit_upside": 70.91,
+        "repair_estimate": 28.0,
+        "resale_expected": 491.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative; Low-confidence pricing needs stronger profit; Parts estimate not verified; Low-confidence pricing; Best Offer available",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "189006452279",
+      "source_url": "https://www.ebay.com/itm/189006452279",
+      "listing_date": "2026-09-28T20:17:13.000Z",
+      "model": "iPhone 17 Pro Max",
+      "storage": "256GB",
+      "carrier_status": "unlocked",
+      "title": "Apple iPhone 17 Pro Max - 256GB (Unlocked) RESTORE ERROR - BAD LCD  (M562)",
+      "seller_described_defects": [
+        "screen"
+      ],
+      "archive_price_field": 728.96,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "screen",
+          "part_cost": 65.05,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 65.05,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 1015,
+        "conservative_swappa_scenario": 913.5,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 913.5,
+          "outbound_shipping_allowance": 26,
+          "expected_cash_profit_before_unconfigured_costs": 32.76,
+          "risk_adjusted_profit": 32.76,
+          "max_purchase_price_100": 661.72,
+          "max_purchase_price_150": 611.72,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 1015,
+          "outbound_shipping_allowance": 30,
+          "expected_cash_profit_before_unconfigured_costs": 123.56,
+          "risk_adjusted_profit": 123.56,
+          "max_purchase_price_100": 752.52,
+          "max_purchase_price_150": 702.52,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 234.04,
+        "profit_floor": 10.04,
+        "profit_upside": 234.04,
+        "repair_estimate": 143.0,
+        "resale_expected": 1226.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD"
+        ],
+        "manual_review_reason": "Low-confidence pricing needs stronger profit; Profit depends on mint resale; High-resale model needs stronger verification; Parts estimate not verified",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "227473700932",
+      "source_url": "https://www.ebay.com/itm/227473700932",
+      "listing_date": "2026-08-13T04:19:29.000Z",
+      "model": "iPhone 15 Pro",
+      "storage": "256GB",
+      "carrier_status": "att",
+      "title": "Apple iPhone 15 Pro 256GB Blue (AT&T) 6.1in 48MP Cracked Back For Parts.",
+      "seller_described_defects": [
+        "backglass"
+      ],
+      "archive_price_field": 310.0,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": null,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "missing_verified_price"
+        }
+      ],
+      "parts_total": null,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": null,
+      "evaluations": {},
+      "human_review": [
+        "One or more repair costs are missing; no cash profit or purchase ceiling can be calculated.",
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "No exact model/storage Swappa resale benchmark is available in captured evidence.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes.",
+        "One or more title/flag repair needs lack a captured model-specific part quote; cash profit and ceiling are unavailable."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 42.49,
+        "profit_floor": -7.01,
+        "profit_upside": 92.0,
+        "repair_estimate": 28.0,
+        "resale_expected": 531.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Conservative profit is negative; Low-confidence pricing needs stronger profit; Parts estimate not verified; Low-confidence pricing; Best Offer available",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "307216096717",
+      "source_url": "https://www.ebay.com/itm/307216096717",
+      "listing_date": "2026-10-05T22:14:47.000Z",
+      "model": "iPhone 16",
+      "storage": "128GB",
+      "carrier_status": "unlocked",
+      "title": "Apple iPhone 16 128GB Fully Functional Unlocked eSIM iOS  Cracked Back",
+      "seller_described_defects": [
+        "backglass"
+      ],
+      "archive_price_field": 260.0,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "backglass",
+          "part_cost": null,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "missing_verified_price"
+        }
+      ],
+      "parts_total": null,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 530,
+        "conservative_swappa_scenario": 477.0,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 477.0,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": null,
+          "risk_adjusted_profit": null,
+          "max_purchase_price_100": null,
+          "max_purchase_price_150": null,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Configured purchase tax rate applied to item price plus inbound shipping.",
+            "Required repair cost is incomplete; profit and buying ceiling are unavailable."
+          ]
+        },
+        "typical": {
+          "resale": 530,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": null,
+          "risk_adjusted_profit": null,
+          "max_purchase_price_100": null,
+          "max_purchase_price_150": null,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Configured purchase tax rate applied to item price plus inbound shipping.",
+            "Required repair cost is incomplete; profit and buying ceiling are unavailable."
+          ]
+        }
+      },
+      "human_review": [
+        "One or more repair costs are missing; no cash profit or purchase ceiling can be calculated.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes.",
+        "One or more title/flag repair needs lack a captured model-specific part quote; cash profit and ceiling are unavailable."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 104.56,
+        "profit_floor": 55.05,
+        "profit_upside": 154.06,
+        "repair_estimate": 25.0,
+        "resale_expected": 530.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_UNAVAILABLE"
+        ],
+        "manual_review_reason": "Low-confidence pricing needs stronger profit; Profit depends on mint resale; High-resale model needs stronger verification; Parts estimate not verified; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewa",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "backglass"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    },
+    {
+      "item_id": "189052729244",
+      "source_url": "https://www.ebay.com/itm/189052729244",
+      "listing_date": "2026-10-06T19:21:47.000Z",
+      "model": "iPhone 16",
+      "storage": "128GB",
+      "carrier_status": "t-mobile",
+      "title": "Apple iPhone 16 - 128 GB - Pink TMOBILE ONLY/BAD LCD/FOR PARTS ONLY",
+      "seller_described_defects": [
+        "screen"
+      ],
+      "archive_price_field": 249.99,
+      "archive_price_semantics": "Notifierr archived purchase_total; original eBay listing price/accepted offer and actual acquisition are unverified",
+      "inbound_shipping": "not captured",
+      "acquisition_verified": false,
+      "parts": [
+        {
+          "repair": "screen",
+          "part_cost": 39.79,
+          "source": "supplier quote in patch-3b-evidence.csv (prefer Injured Gadgets, then MobileSentrix, then RepairPartsUSA)",
+          "status": "provisional_public_price"
+        }
+      ],
+      "parts_total": 39.79,
+      "supplier_shipping": "not shown; modeled as $0, actual unknown",
+      "parts_tax": "not configured; modeled as $0",
+      "purchase_tax": "not configured; modeled as $0",
+      "packaging_consumables": "not configured; modeled as $0",
+      "resale_evidence": {
+        "typical_swappa_scenario": 530,
+        "conservative_swappa_scenario": 477.0,
+        "basis": "Swappa Oct 16 2026 aggregate average sale for same model/storage; conservative is an explicit 10% scenario haircut, not separate observed sale; condition/repair disclosure not matched"
+      },
+      "evaluations": {
+        "conservative": {
+          "resale": 477.0,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": 135.27,
+          "risk_adjusted_profit": 135.27,
+          "max_purchase_price_100": 285.26,
+          "max_purchase_price_150": 235.26,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        },
+        "typical": {
+          "resale": 530,
+          "outbound_shipping_allowance": 20,
+          "expected_cash_profit_before_unconfigured_costs": 184.78,
+          "risk_adjusted_profit": 184.78,
+          "max_purchase_price_100": 334.77,
+          "max_purchase_price_150": 284.77,
+          "formula_assumptions": [
+            "Supplier shipping is unconfigured; planning value uses $0.",
+            "Repair consumables is unconfigured; planning value uses $0.",
+            "Packaging is unconfigured; planning value uses $0.",
+            "Other transaction costs is unconfigured; planning value uses $0.",
+            "Purchase tax rate is unconfigured; planning value uses $0.",
+            "Parts tax is unconfigured; planning value uses $0.",
+            "Resale buyer sales tax is destination-dependent and unconfigured; fee-base planning uses $0.",
+            "Replacement part cost is provisional, not a verified transaction cost."
+          ]
+        }
+      },
+      "human_review": [
+        "Carrier-locked or carrier-specific device: resale only on that carrier; no unlocking upside assumed.",
+        "Archive has no original description/photos or shipping split in this evidence row; verify full description, power, Face ID/cameras, Activation Lock, IMEI/ownership and total checkout amount.",
+        "No evidence this listing was purchased at archived price; treat it as historical listing price estimate, not realized acquisition.",
+        "Title identifies an additional repair opportunity, but its model-specific cost is missing from captured quotes."
+      ],
+      "existing_archived_decision": {
+        "expected_net_profit": 54.57,
+        "profit_floor": 5.06,
+        "profit_upside": 104.07,
+        "repair_estimate": 85.0,
+        "resale_expected": 530.0,
+        "bucket": "watch",
+        "eligible": false,
+        "blocking_reasons": [
+          "LISTING_STALE",
+          "LISTING_TOO_OLD",
+          "SCORE_BELOW_USER_MINIMUM"
+        ],
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Low-confidence pricing needs stronger profit; Profit depends on mint resale; High-resale model needs stronger verification; Parts estimate not verified",
+        "risk_flags": [
+          "for_parts"
+        ],
+        "hard_reject_flags": []
+      },
+      "defect_evidence_sources": {
+        "archive_positive_flags": [],
+        "title_inferred": [
+          "screen"
+        ],
+        "description_text_and_images": "not retained in archive; verify original eBay listing"
+      }
+    }
+  ]
+}

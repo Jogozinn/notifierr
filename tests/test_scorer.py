@@ -5,7 +5,7 @@ from backend.config import load_resale_research, load_scoring_rules
 from backend.ebay_client import clean_description
 from backend.alerting import evaluate_alert_decision
 from backend.main import _build_decision_trace, should_notify_item
-from backend.scorer import detect_model, detect_storage, extract_description_signals, score_listing
+from backend.scorer import BLOCKING_RISK_FLAGS, detect_model, detect_storage, extract_description_signals, score_listing
 from backend.storage import Storage
 
 
@@ -94,9 +94,10 @@ def test_hard_reject_overrides_good_signs():
         scoring_rules=SCORING_RULES,
     )
 
-    assert result.status == "rejected"
-    assert result.score == -100
-    assert "activation_locked" in result.hard_reject_flags
+    assert result.status == "risky"
+    assert result.score > -100
+    assert "activation_locked" not in result.hard_reject_flags
+    assert "activation_lock_reported" in result.risk_flags
 
 
 def test_candidate_when_profit_and_score_clear_thresholds():
@@ -114,7 +115,7 @@ def test_candidate_when_profit_and_score_clear_thresholds():
     )
 
     assert result.status == "candidate"
-    assert result.estimated_profit == 150
+    assert result.estimated_profit == 230
     assert result.score >= 70
     assert "cracked_screen" in result.positive_flags
 
@@ -297,7 +298,7 @@ def test_verified_parts_pricing_allows_normal_profit_scoring():
 
     assert result.status == "candidate"
     assert result.estimated_parts_cost == 75
-    assert result.estimated_profit == 350
+    assert result.estimated_profit == 445
     assert result.estimated_profit_available is True
     assert result.parts_pricing_label == "Verified parts"
 
@@ -328,7 +329,7 @@ def test_estimated_parts_pricing_calculates_profit_but_warns():
     )
 
     assert result.status == "candidate"
-    assert result.estimated_profit == 260
+    assert result.estimated_profit == 345
     assert result.estimated_profit_available is True
     assert result.parts_pricing_label == "Parts estimate not verified"
     assert result.pricing_warning == "Parts estimate not verified"
@@ -504,7 +505,7 @@ def test_card_reader_for_iphone_does_not_detect_iphone_15_model():
     assert result.estimated_profit_available is False
 
 
-def test_locked_to_owner_is_hard_rejected():
+def test_locked_to_owner_is_preserved_for_manual_investigation():
     for title in ["Apple iPhone 14 - Locked To Owner", "Apple iPhone 13 - owner locked"]:
         result = score_listing(
             {"title": title, "condition": "Used", "total_cost": 120},
@@ -512,8 +513,9 @@ def test_locked_to_owner_is_hard_rejected():
             scoring_rules=SCORING_RULES,
         )
 
-        assert result.status == "rejected"
-        assert "activation_locked" in result.hard_reject_flags
+        assert result.status == "risky"
+        assert "activation_locked" not in result.hard_reject_flags
+        assert "activation_lock_reported" in result.risk_flags
 
 
 def test_does_not_power_on_is_hard_rejected_without_positive_powers_on():
@@ -838,12 +840,119 @@ def test_water_or_liquid_damage_is_hard_rejected():
     assert "water_damage" in result.hard_reject_flags
 
 
-def test_icloud_or_activation_lock_is_hard_rejected():
-    result = score_sample("icloud_locked")
+def test_stolen_ownership_is_hard_rejected():
+    result = score_listing(
+        {"title": "Apple iPhone 14 128GB cracked screen reported stolen", "total_cost": 40},
+        REPAIR_VALUES,
+        scoring_rules=SCORING_RULES,
+    )
 
     assert result.status == "rejected"
-    assert "icloud_locked" in result.hard_reject_flags
-    assert "activation_locked" in result.hard_reject_flags
+    assert "stolen" in result.hard_reject_flags
+
+
+def test_icloud_or_activation_lock_is_manual_investigation_risk():
+    result = score_sample("icloud_locked")
+
+    assert result.status != "rejected"
+    assert "icloud_locked" not in result.hard_reject_flags
+    assert "activation_locked" not in result.hard_reject_flags
+    assert "activation_lock_reported" in result.risk_flags
+    assert "seller-assisted removal must be verified" in result.manual_review_reason
+
+
+def test_find_my_on_and_unknown_ownership_are_scored_as_manual_risks():
+    repair_values = {"iPhone 14": {"resale_value": 430, "parts": {"screen_safe": 80}}}
+    find_my_on = score_listing(
+        {
+            "title": "Apple iPhone 14 128GB Cracked Screen Find My ON",
+            "raw_description": "Seller may assist with removing the account.",
+            "total_cost": 100,
+        },
+        repair_values,
+        scoring_rules=SCORING_RULES,
+    )
+    ownership_unknown = score_listing(
+        {
+            "title": "Apple iPhone 14 128GB Cracked Screen",
+            "raw_description": "Ownership unknown; seller cannot verify the owner.",
+            "total_cost": 100,
+        },
+        repair_values,
+        scoring_rules=SCORING_RULES,
+    )
+
+    assert "activation_lock_reported" in find_my_on.risk_flags
+    assert "activation_lock_reported" not in find_my_on.hard_reject_flags
+    assert "ownership_unverified" in ownership_unknown.risk_flags
+    assert find_my_on.status == "risky"
+    assert ownership_unknown.status == "risky"
+
+
+def test_icloud_status_phrases_distinguish_carrier_lock_unknown_and_conditional_removal():
+    repair_values = {"iPhone 16": {"resale_value": 650, "parts": {"screen_safe": 140}}}
+    cases = {
+        "iPhone 16 Pro cracked screen": ("cracked_screen", None),
+        "iPhone 15 Pro Max bad battery": ("bad_battery", None),
+        "iPhone 17 Pro AT&T locked": (None, None),
+        "iPhone 16 iCloud unlocked": (None, None),
+        "iPhone 16 iCloud lock removed": (None, None),
+        "iPhone 16 no iCloud lock": (None, None),
+        "iPhone 16 Find My ON": (None, "activation_lock_reported"),
+        "iPhone 15 Pro iCloud locked": (None, "activation_lock_reported"),
+        "iPhone 16 FMI locked": (None, "activation_lock_reported"),
+        "iPhone 15 blacklisted": (None, "blacklisted"),
+        "iPhone 15 bad ESN": (None, "bad_esn"),
+        "iPhone 16 seller can remove iCloud": (None, "icloud_removal_promised"),
+        "iPhone 15 Pro cracked screen unverifiable ownership": (None, "ownership_unverified"),
+        "iPhone 15 Pro status unknown": (None, None),
+    }
+
+    for title, (expected_positive, expected_risk) in cases.items():
+        result = score_listing(
+            {"title": title, "raw_description": "", "total_cost": 100},
+            repair_values,
+            scoring_rules=SCORING_RULES,
+        )
+
+        if expected_positive:
+            assert expected_positive in result.positive_flags, title
+        if expected_risk:
+            flags = result.hard_reject_flags if expected_risk in {"blacklisted", "bad_esn"} else result.risk_flags
+            assert expected_risk in flags, title
+        if "AT&T locked" in title:
+            assert "activation_lock_reported" not in result.risk_flags
+            assert "activation_locked" not in result.hard_reject_flags
+        if "iCloud unlocked" in title:
+            assert "activation_lock_reported" not in result.risk_flags
+            assert "icloud_locked" not in result.hard_reject_flags
+        if "status unknown" in title:
+            assert "unknown_icloud" not in result.risk_flags
+
+
+def test_unknown_icloud_flag_does_not_change_score_or_candidate_status():
+    repair_values = {
+        "iPhone 14": {
+            "resale": {"low": 500, "mid": 600, "high": 700},
+            "risk_buffer": 60,
+            "parts": {"screen_safe": 80},
+        }
+    }
+    base = score_listing(
+        {"title": "Apple iPhone 14 128GB cracked screen for parts", "total_cost": 120},
+        repair_values,
+        scoring_rules=SCORING_RULES,
+    )
+    unknown = score_listing(
+        {"title": "Apple iPhone 14 128GB cracked screen for parts unknown iCloud", "total_cost": 120},
+        repair_values,
+        scoring_rules=SCORING_RULES,
+    )
+
+    assert "unknown_icloud" in unknown.risk_flags
+    assert unknown.score == base.score
+    assert unknown.status == base.status
+    assert "unknown_icloud" not in BLOCKING_RISK_FLAGS
 
 
 def test_baseband_or_no_service_is_hard_rejected():
@@ -1038,9 +1147,9 @@ def test_resale_range_calculates_low_mid_high_profit():
     assert result.resale_low == 520
     assert result.resale_mid == 610
     assert result.resale_high == 690
-    assert result.profit_low == 110
-    assert result.profit_mid == 200
-    assert result.profit_high == 280
+    assert result.profit_low == 160
+    assert result.profit_mid == 250
+    assert result.profit_high == 330
     assert result.estimated_profit == result.profit_mid
     assert result.resale_confidence == "high"
     assert result.resale_sample_size == 18
@@ -1080,10 +1189,10 @@ def test_resale_by_storage_exact_match_uses_storage_specific_profit_math():
     assert result.resale_low == 390
     assert result.resale_mid == 440
     assert result.resale_high == 480
-    assert result.profit_low == 50
-    assert result.profit_mid == 100
-    assert result.profit_high == 140
-    assert result.estimated_profit == 100
+    assert result.profit_low == 100
+    assert result.profit_mid == 150
+    assert result.profit_high == 190
+    assert result.estimated_profit == 150
     assert result.resale_confidence == "manual"
     assert result.resale_sample_size == 8
 
@@ -1239,8 +1348,8 @@ def test_resale_research_storage_specific_good_condition_drives_scoring():
     assert result.resale_market_source == "resale_research"
     assert result.resale_condition_used == "Good"
     assert result.resale_storage_used == "256GB"
-    assert result.estimated_profit == 100
-    assert result.mint_profit_high == 220
+    assert result.estimated_profit == 150
+    assert result.mint_profit_high == 270
 
 
 def test_mint_resale_is_upside_only_and_does_not_make_alert_eligible():
@@ -1271,8 +1380,8 @@ def test_mint_resale_is_upside_only_and_does_not_make_alert_eligible():
         min_profit_to_alert=75,
     )
 
-    assert result.estimated_profit == -10
-    assert result.mint_profit_high == 160
+    assert result.estimated_profit == 40
+    assert result.mint_profit_high == 210
     assert result.alert_eligible is False
     assert result.status == "risky"
     assert "Profit depends on mint resale" in result.manual_review_reason
@@ -1335,8 +1444,8 @@ def test_legacy_resale_value_still_sets_expected_profit():
     assert result.resale_low == 430
     assert result.resale_mid == 430
     assert result.resale_high == 430
-    assert result.estimated_profit == 140
-    assert result.profit_mid == 140
+    assert result.estimated_profit == 190
+    assert result.profit_mid == 190
     assert result.resale_source == "legacy_resale_value"
 
 
@@ -1395,9 +1504,9 @@ def test_score_result_serializes_resale_range_fields_for_api_consumers():
     assert fields["resale_low"] == 520
     assert fields["resale_mid"] == 610
     assert fields["resale_high"] == 690
-    assert fields["profit_low"] == 110
-    assert fields["profit_mid"] == 200
-    assert fields["profit_high"] == 280
+    assert fields["profit_low"] == 160
+    assert fields["profit_mid"] == 250
+    assert fields["profit_high"] == 330
     assert fields["resale_confidence"] == "medium"
     assert fields["resale_sample_size"] == 9
     assert fields["resale_note"] == "Manual comps"
@@ -1438,9 +1547,9 @@ def test_expected_profit_below_model_min_profit_does_not_alert():
     )
     item = {**listing, **result.as_item_fields()}
 
-    assert result.profit_low == -126
-    assert result.profit_mid == 3
-    assert result.profit_high == 140
+    assert result.profit_low == -66
+    assert result.profit_mid == 63
+    assert result.profit_high == 200
     assert result.status == "risky"
     assert result.alert_eligible is False
     assert "Expected profit below threshold" in result.manual_review_reason
@@ -1468,7 +1577,7 @@ def test_negative_expected_profit_never_alerts():
         min_profit_to_alert=75,
     )
 
-    assert result.profit_mid == -18
+    assert result.profit_mid == 32
     assert result.status == "risky"
     assert result.alert_eligible is False
     assert "Expected profit below threshold" in result.manual_review_reason
@@ -1495,8 +1604,8 @@ def test_optimistic_high_profit_only_goes_to_manual_review():
         min_profit_to_alert=75,
     )
 
-    assert result.profit_mid == 22
-    assert result.profit_high == 222
+    assert result.profit_mid == 72
+    assert result.profit_high == 272
     assert result.status == "risky"
     assert result.alert_eligible is False
     assert "Only upside case works" in result.manual_review_reason
@@ -1526,9 +1635,9 @@ def test_low_confidence_pricing_requires_stronger_expected_profit():
     )
     item = {**listing, **result.as_item_fields()}
 
-    assert result.profit_mid == 125
+    assert result.profit_mid == 175
     assert result.profit_mid >= 75
-    assert result.profit_mid < 75 * 1.75
+    assert result.profit_mid - result.risk_buffer < 75 * 1.75
     assert result.status == "risky"
     assert result.alert_eligible is False
     assert "Low-confidence pricing needs stronger profit" in result.manual_review_reason
@@ -1556,7 +1665,7 @@ def test_strong_low_confidence_pricing_can_still_be_candidate():
         min_profit_to_alert=75,
     )
 
-    assert result.profit_mid == 280
+    assert result.profit_mid == 330
     assert result.status == "candidate"
     assert result.alert_eligible is True
 
@@ -2029,7 +2138,7 @@ def test_does_still_work_cracked_screen_unlocked_routes_to_review_not_needs_data
 
     assert result.status == "risky"
     assert result.alert_eligible is False
-    assert trace["verdict"]["normalized_bucket"] in {"good", "watch"}
+    assert trace["verdict"]["normalized_bucket"] == "review"
     assert trace["verdict"]["normalized_bucket"] != "needs_data"
 
 
@@ -2132,7 +2241,7 @@ def test_reviewable_low_confidence_pricing_does_not_become_best_pick_or_alert():
     assert result.status == "risky"
     assert result.alert_eligible is False
     assert trace["verdict"]["normalized_bucket"] != "gem"
-    assert trace["verdict"]["normalized_bucket"] in {"good", "watch"}
+    assert trace["verdict"]["normalized_bucket"] == "review"
 
 
 def test_accessory_component_phrase_still_rejects_after_review_routing_patch():
@@ -2162,7 +2271,7 @@ def test_accessory_component_phrase_still_rejects_after_review_routing_patch():
     assert any(flag.endswith("_not_phone") for flag in result.hard_reject_flags)
 
 
-def test_carrier_unknown_does_not_hard_reject_but_lock_terms_still_reject():
+def test_carrier_unknown_and_carrier_locked_do_not_hard_reject_but_owner_lock_is_investigation():
     carrier_unknown = score_listing(
         {
             "title": "Apple iPhone 14 128GB Cracked Screen Clean IMEI",
@@ -2174,7 +2283,17 @@ def test_carrier_unknown_does_not_hard_reject_but_lock_terms_still_reject():
         min_score_to_alert=70,
         min_profit_to_alert=75,
     )
-    locked = score_listing(
+    locked_to_carrier = score_listing(
+        {
+            "title": "Apple iPhone 14 128GB Verizon Carrier Locked Cracked Screen",
+            "raw_description": "Phone powers on, clean IMEI. iCloud is off and the screen is cracked.",
+            "condition": "For parts or not working",
+            "total_cost": 170,
+        },
+        {"iPhone 14": {"resale_value": 430, "risk_buffer": 60, "parts_pricing_status": "verified_screenshot", "parts": {"screen_safe": 80}}},
+        scoring_rules=SCORING_RULES,
+    )
+    owner_locked = score_listing(
         {
             "title": "Apple iPhone 14 128GB Cracked Screen Locked To Owner",
             "condition": "For parts or not working",
@@ -2186,8 +2305,11 @@ def test_carrier_unknown_does_not_hard_reject_but_lock_terms_still_reject():
 
     assert carrier_unknown.status != "rejected"
     assert "activation_locked" not in carrier_unknown.hard_reject_flags
-    assert locked.status == "rejected"
-    assert "activation_locked" in locked.hard_reject_flags
+    assert locked_to_carrier.status != "rejected"
+    assert "activation_locked" not in locked_to_carrier.hard_reject_flags
+    assert "cracked_screen" in locked_to_carrier.positive_flags
+    assert "activation_lock_reported" in owner_locked.risk_flags
+    assert owner_locked.status != "rejected"
 
 
 def test_real_whole_phone_screen_line_and_bad_lcd_titles_still_pass():
@@ -2233,6 +2355,56 @@ def test_real_whole_phone_screen_line_and_bad_lcd_titles_still_pass():
         assert not any(flag.endswith("_not_phone") for flag in result.hard_reject_flags)
 
 
+def test_screen_synonyms_charge_one_screen_repair():
+    result = score_listing(
+        {
+            "title": "Apple iPhone 14 Pro 128GB Cracked Screen Bad OLED Digitizer Issue",
+            "raw_description": "iCloud off. Phone powers on; touch digitizer is broken and OLED has lines.",
+            "total_cost": 180,
+        },
+        {"iPhone 14 Pro": {"resale_value": 600, "risk_buffer": 60, "parts_pricing_status": "verified_screenshot", "parts": {"screen_safe": 100}}},
+        scoring_rules=SCORING_RULES,
+    )
+
+    assert {"cracked_screen", "bad_oled", "digitizer_issue"}.issubset(result.positive_flags)
+    assert result.estimated_parts_cost == 100
+
+
+def test_broken_screen_and_back_glass_charge_two_distinct_repairs():
+    result = score_listing(
+        {
+            "title": "Apple iPhone 14 Pro 128GB Cracked Screen and Cracked Back Glass",
+            "raw_description": "iCloud off. Phone powers on. Front screen and rear glass are both cracked.",
+            "total_cost": 180,
+        },
+        {"iPhone 14 Pro": {"resale_value": 600, "risk_buffer": 60, "parts_pricing_status": "verified_screenshot", "parts": {"screen_safe": 100, "back_glass": 40}}},
+        scoring_rules=SCORING_RULES,
+    )
+
+    assert result.item_type == "whole_phone"
+    assert "cracked_screen" in result.positive_flags
+    assert "back_glass_cracked" in result.positive_flags
+    assert result.estimated_parts_cost == 140
+
+
+def test_damaged_full_housing_remains_reviewable_without_invented_price():
+    result = score_listing(
+        {
+            "title": "Apple iPhone 14 Pro 128GB Cracked Screen Damaged Housing",
+            "raw_description": "Phone powers on. iCloud off. Screen and housing are damaged.",
+            "total_cost": 180,
+        },
+        {"iPhone 14 Pro": {"resale_value": 600, "risk_buffer": 60, "parts_pricing_status": "verified_screenshot", "parts": {"screen_safe": 100}}},
+        scoring_rules=SCORING_RULES,
+    )
+
+    assert result.item_type == "whole_phone"
+    assert "housing_damage" in result.positive_flags
+    assert not any(flag.endswith("_not_phone") for flag in result.hard_reject_flags)
+    assert result.estimated_parts_cost_available is False
+    assert result.manual_review_needed is True
+
+
 def test_too_cheap_parts_only_listing_without_proof_does_not_alert():
     listing = {
         "item_id": "too-cheap-no-proof",
@@ -2273,7 +2445,7 @@ def test_too_cheap_parts_only_listing_with_proof_can_still_be_eligible():
         "item_id": "too-cheap-with-proof",
         "title": "Apple iPhone 14 128GB Verizon Cracked Screen Parts Powers On Clean IMEI",
         "condition": "For parts or not working",
-        "raw_description": "Only issue is cracked screen. Face ID works.",
+            "raw_description": "Only issue is cracked screen. Face ID works. iCloud is off.",
         "total_cost": 35,
     }
     result = score_listing(
@@ -2292,7 +2464,7 @@ def test_too_cheap_parts_only_listing_with_proof_can_still_be_eligible():
     )
     item = {**listing, **result.as_item_fields()}
 
-    assert result.profit_mid == 335
+    assert result.profit_mid == 375
     assert result.status == "candidate"
     assert result.alert_eligible is True
     assert "Too cheap without proof" not in result.manual_review_reason
@@ -2348,7 +2520,7 @@ def test_reasonably_priced_cracked_iphone_still_follows_profit_rules():
         min_profit_to_alert=75,
     )
 
-    assert result.profit_mid == 110
+    assert result.profit_mid == 150
     assert result.status == "candidate"
     assert result.alert_eligible is True
     assert "Too cheap without proof" not in result.manual_review_reason
@@ -2406,10 +2578,10 @@ def test_swappa_exit_cost_model_turns_expected_profit_into_net_profit():
         min_profit_to_alert=75,
     )
 
-    assert result.profit_low == 55.22
-    assert result.profit_mid == 133.28
-    assert result.profit_high == 208.01
-    assert result.estimated_profit == 133.28
+    assert result.profit_low == 105.22
+    assert result.profit_mid == 183.28
+    assert result.profit_high == 258.01
+    assert result.estimated_profit == 183.28
     assert result.estimated_selling_fees == 40.72
     assert result.estimated_outbound_shipping == 26
     assert result.exit_cost_marketplace == "swappa"

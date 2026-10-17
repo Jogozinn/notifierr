@@ -48,7 +48,8 @@ from .scan_lease import (
     inspect_lease_owner,
     run_with_scan_lease,
 )
-from .scorer import extract_description_signals, score_listing
+from .scorer import extract_description_signals, score_listing, _estimated_exit_costs, _exit_cost_model
+from .profitability import calculate_cash_profit, ebay_resale_range, full_housing_cost_verified, planning_settings
 from .decision_identity import decision_identity
 from .secrets import SecretConfigurationError, decrypt_secret, encrypt_secret, is_encrypted_secret
 from .storage import USER_ROLES
@@ -1918,13 +1919,93 @@ def _decorate_item_for_user(
     )
     corrected_issue_type = str(correction.get("corrected_issue_type") or "").strip() or None
     effective_issue_type = corrected_issue_type or raw_snapshot["raw_detected_issue_type"]
-    return {
+    decorated = {
         **item,
         **repair_snapshot,
         **raw_snapshot,
         "effective_issue_type": effective_issue_type,
         "user_item_correction": correction,
     }
+    cfg = planning_settings()
+    inbound_shipping = float(item.get("shipping") if item.get("shipping") is not None else cfg["inbound_shipping"])
+    price = (
+        float(item.get("price") or 0)
+        if item.get("price") is not None
+        else max(0.0, float(item.get("total_cost") or 0) - inbound_shipping)
+    )
+    parts_cost = (
+        float(item.get("estimated_parts_cost") or 0)
+        if item.get("estimated_parts_cost_available") is True
+        and item.get("estimated_parts_cost") is not None
+        and float(item.get("estimated_parts_cost") or 0) > 0
+        else None
+    )
+    resale_mid = float(item.get("resale_mid") or item.get("resale_value") or 0)
+    fee_model = _exit_cost_model(context.resale_research)
+    outbound = (
+        float(cfg["outbound_shipping"])
+        if cfg["outbound_shipping"] is not None
+        else _estimated_exit_costs(resale_mid, fee_model).get("outbound_shipping", 0.0)
+    )
+    risk_reserve = float(cfg["risk_reserve"] if cfg["risk_reserve"] is not None else (item.get("risk_buffer") or 0))
+    analysis = calculate_cash_profit(
+        resale=resale_mid,
+        purchase_price=price,
+        inbound_shipping=inbound_shipping,
+        parts_cost=parts_cost,
+        parts_status=str(item.get("parts_pricing_status") or "estimated"),
+        settings=cfg,
+        risk_reserve=risk_reserve,
+        outbound_shipping=outbound,
+        inbound_shipping_verified=(item.get("shipping") is not None or bool(os.getenv("INBOUND_SHIPPING"))),
+    )
+    positive_flags = set(item.get("positive_flags") or [])
+    classification_flags = set(item.get("listing_classification_flags") or [])
+    has_unverified_full_housing = not full_housing_cost_verified(
+        positive_flags | classification_flags, str(item.get("parts_pricing_status") or "")
+    )
+    if has_unverified_full_housing and analysis.get("available"):
+        analysis["max_purchase_prices"] = {}
+        analysis["ceiling_unavailable_reason"] = "Full-housing replacement cost is not verified."
+        analysis["assumptions"].append("No buying ceiling shown until full-housing repair cost is verified.")
+        analysis["confidence"] = "low"
+        analysis["verified_cost_cash_profit"] = None
+    if analysis.get("available"):
+        for row in analysis["max_purchase_prices"].values():
+            ceiling = row.get("max_item_price")
+            row["headroom"] = round(ceiling - price, 2) if ceiling is not None else None
+        analysis["outbound_shipping_source"] = str(fee_model.get("note") or "Existing tiered Swappa shipping allowance")
+        analysis["ceiling_status"] = "provisional" if analysis["assumptions"] else "estimate"
+        analysis["resale_evidence"] = {
+            "source": item.get("resale_market_source") or item.get("resale_source") or "unknown",
+            "sample_size": int(item.get("resale_sample_size") or 0),
+            "matched_transactions_available": int(item.get("resale_sample_size") or 0) > 0,
+        }
+        if not analysis["resale_evidence"]["matched_transactions_available"]:
+            analysis["assumptions"].append("No matched transaction sample is recorded; resale estimate is a planning guide, not verified sold-comp evidence.")
+            analysis["confidence"] = "low"
+            analysis["verified_cost_cash_profit"] = None
+        if analysis["assumptions"]:
+            analysis["ceiling_status"] = "provisional"
+    model_name = str(item.get("model") or "")
+    storage_capacity = str(item.get("storage_capacity") or "")
+    ebay_range = ebay_resale_range(context.resale_research, model_name, storage_capacity)
+    if ebay_range:
+        analysis["ebay"] = {
+            level: calculate_cash_profit(
+                resale=value, purchase_price=price, inbound_shipping=inbound_shipping,
+                parts_cost=parts_cost, parts_status=str(item.get("parts_pricing_status") or "estimated"),
+                resale_channel="ebay", settings=cfg, risk_reserve=risk_reserve,
+                outbound_shipping=outbound,
+                inbound_shipping_verified=(item.get("shipping") is not None or bool(os.getenv("INBOUND_SHIPPING"))),
+            ) for level, value in ebay_range.items()
+        }
+    else:
+        analysis["ebay"] = {"available": False, "reason": "No explicit eBay resale evidence; Swappa evidence is not reused."}
+    decorated["cash_profit_analysis"] = analysis
+    if analysis.get("available"):
+        decorated["estimated_profit"] = analysis["cash_profit"]
+    return decorated
 
 
 def _decorate_alert_decision(item: dict[str, Any], current_settings: Any) -> dict[str, Any]:
@@ -7686,6 +7767,11 @@ def _research_detail_reasons(
         return []
     classification_flags = set(getattr(result, "listing_classification_flags", []) or [])
     if any(flag.endswith("_not_phone") or flag in {"motherboard", "housing_not_phone"} for flag in classification_flags):
+        return []
+    if set(getattr(result, "risk_flags", []) or []).intersection({
+        "activation_lock_reported", "ownership_unverified", "blacklisted", "stolen",
+        "water_damage", "liquid_damage",
+    }):
         return []
     model = str(getattr(result, "model", "unknown") or "unknown")
     storage_capacity = str(getattr(result, "storage_capacity", "") or "")

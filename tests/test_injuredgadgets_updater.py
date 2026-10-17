@@ -11,6 +11,7 @@ from backend.tools.update_injuredgadgets_prices import (
     parse_stock_count,
 )
 import httpx
+import pytest
 
 
 def test_screen_classification_tiers():
@@ -75,6 +76,8 @@ def test_merge_repair_values_preserves_resale_and_risk_buffer():
             "min_profit": 90,
             "screen_cost": 200,
             "battery_cost": 70,
+            "parts_pricing_status": "verified_manual",
+            "resale": {"confidence": "low", "sample_size": 0},
         },
     }
     sources = {"models": [{"model": "iPhone 14 Pro", "urls": []}]}
@@ -92,9 +95,41 @@ def test_merge_repair_values_preserves_resale_and_risk_buffer():
     assert merged["iPhone 14 Pro"]["resale_value"] == 610
     assert merged["iPhone 14 Pro"]["risk_buffer"] == 85
     assert merged["iPhone 14 Pro"]["min_profit"] == 90
-    assert merged["iPhone 14 Pro"]["parts"]["screen_safe"] == 105
-    assert merged["iPhone 14 Pro"]["screen_cost"] == 105
-    assert merged["iPhone 14 Pro"]["battery_cost"] == 21
+    assert merged["iPhone 14 Pro"]["parts"]["screen_safe"] == 200
+    assert merged["iPhone 14 Pro"]["screen_cost"] == 200
+    assert merged["iPhone 14 Pro"]["battery_cost"] == 70
+    assert merged["iPhone 14 Pro"]["parts_pricing_status"] == "verified_manual"
+    assert merged["iPhone 14 Pro"]["resale"] == {"confidence": "low", "sample_size": 0}
+
+
+def test_merge_repair_values_only_fills_missing_parts_by_default():
+    current = {"iPhone 14 Pro": {"parts": {"screen_safe": 200, "battery": 70}}}
+    sources = {"models": [{"model": "iPhone 14 Pro", "urls": []}]}
+    result = merge_repair_values(current, sources, {
+        "iPhone 14 Pro": {"screen_safe": 80, "battery": 20, "back_glass": 55}
+    })
+    assert result["iPhone 14 Pro"]["parts"] == {
+        "screen_safe": 200, "battery": 70, "back_glass": 55,
+    }
+
+
+def test_merge_repair_values_requires_explicit_replace_for_existing_values():
+    current = {"iPhone 14 Pro": {"parts": {"screen_safe": 200}}}
+    sources = {"models": [{"model": "iPhone 14 Pro", "urls": []}]}
+    result = merge_repair_values(current, sources, {
+        "iPhone 14 Pro": {"screen_safe": 80}
+    }, replace_existing=True, replacement_reason="verified against current product page")
+    assert result["iPhone 14 Pro"]["parts"]["screen_safe"] == 80
+
+
+def test_merge_rejects_replacement_without_an_explicit_reason():
+    with pytest.raises(ValueError, match="replacement_reason is required"):
+        merge_repair_values(
+            {"iPhone 14 Pro": {"parts": {"screen_safe": 200}}},
+            {"models": [{"model": "iPhone 14 Pro", "urls": []}]},
+            {"iPhone 14 Pro": {"screen_safe": 80}},
+            replace_existing=True,
+        )
 
 
 def test_parse_price_and_stock_count():

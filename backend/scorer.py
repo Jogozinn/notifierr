@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
+from .profitability import planning_settings
 
 
 HARD_REJECT_PATTERNS = {
     "water_damage": r"\b(water|liquid)\s+damage(?:d)?\b",
     "icloud_locked": r"\bicloud\s+lock(?:ed)?\b|\bapple\s+id\s+lock(?:ed)?\b",
     "activation_locked": r"\bactivation\s+lock(?:ed)?\b|\blocked\s+to\s+owner\b|\bowner\s+locked\b",
+    "stolen": r"\b(?:reported\s+)?stolen\b|\bstolen\s+phone\b",
     "mdm_locked": r"\bmdm\s+lock(?:ed)?\b|\bremote\s+management\b",
     "blacklisted": r"\bblack\s*list(?:ed)?\b",
     "bad_esn": r"\bbad\s+esn\b",
@@ -33,7 +36,7 @@ NOT_PHONE_PATTERNS = {
     "screen_protector_not_phone": r"\b(?:screen\s+protector|tempered\s+glass|privacy\s+glass)\b",
     "screen_part_not_phone": r"\b(?:screen\s+assembly\s+parts\s+only|cracked\s+glass\s+iphone\s+\d{2,}.*\bscreen\b)\b",
     "display_assembly_not_phone": r"\b(?:display\s+screen\s+digitizer|display\s+digitizer|screen\s+digitizer\s+assembly|digitizer\s+assembly)\b",
-    "digitizer_not_phone": r"\bdigitizer\b",
+    "digitizer_not_phone": r"\bdigitizer\s+(?:assembly|replacement|only|for\s+iphone)\b",
     "oled_lcd_part_not_phone": r"\b(?:oled\s+lcd\s+original|oem\s+oled\s+lcd\s+screen|lcd\s+screen\s+glass)\b",
     "glass_only_not_phone": r"\bglass\s+only\b",
     "lot_not_single_phone": r"\b(?:lot\s+of\s+\d+|\d+x\s+oem\s+original|parts\s+only\s+lot|lot\s+of\s+phones|phone\s+lot|mixed\s+models|apple\s+iphone\s+lot|set\s+of\s+\d+|parts\s+harvesting\s+only)\b",
@@ -51,6 +54,7 @@ POSITIVE_PATTERNS = {
     "screen_display_issue": r"\b(?:bad\s+screen|screen\s+bad|screen\s+lines|vertical\s+lines|black\s+spot|no\s+image|no\s+display|black\s+screen|bad\s+lcd|damaged\s+lcd|lcd\s+screen(?:\s+damaged)?|screen\s+has\s+lines|display\s+lines)\b",
     "bad_battery": r"\bbad\s+battery\b|\bswollen\s+battery\b|\bbattery\s+(?:service|needs\s+replacement|issue)\b|\bbattery\s+needs\s+to\s+be\s+serviced\b",
     "back_glass_cracked": r"\bback\s+glass\s+cracked\b|\bcracked\s+back\s+glass\b|\bcracked\s+back\b",
+    "housing_damage": r"\b(?:damaged|cracked|broken|bent)\s+(?:full\s+)?housing\b|\bhousing\s+(?:is\s+)?(?:damaged|cracked|broken|bent)\b|\bfull\s+housing\s+replacement\b",
     "camera_lens_cracked": r"\bcamera\s+lens\s+cracked\b|\bcracked\s+camera\s+lens\b|\b(?:camera\s+glass|camera\s+lens)\s+(?:broken|cracked)\b|\bbroken\s+(?:camera\s+glass|camera\s+lens)\b",
     "charging_port_issue": r"\b(?:charging|charge)(?:\s+port)?\s+(?:issue|problem|bad|broken|fault)\b|\b(?:does\s+not|doesn'?t|won'?t)\s+charge\b",
     "camera_fault": r"\b(?:front|rear|main|selfie)?\s*camera\s+(?:issue|problem|bad|broken|fault|not\s+working|doesn'?t\s+work)\b|\bbad\s+(?:(?:front|rear|main|selfie)\s+)?camera\b",
@@ -84,6 +88,8 @@ RISK_PATTERNS = {
     "ic_read": r"\bic\s+read\b",
     "not_original_owner": r"\bnot\s+(?:the\s+)?original\s+owner\b|\bno\s+original\s+owner\b",
     "unknown_icloud": r"\bunknown\s+icloud\b|\bcannot\s+verify\s+icloud\b",
+    "icloud_removal_promised": r"\b(?:seller|owner|original\s+owner)?\s*(?:can|will|could|is\s+able\s+to)\s+(?:remove|turn\s+off|disable)\s+(?:the\s+)?(?:icloud|find\s+my|activation\s+lock)\b",
+    "ownership_unverified": r"\b(?:ownership|owner)\s+(?:is\s+)?(?:unknown|unverifiable|unverified|cannot\s+be\s+verified)\b|\b(?:unverifiable|unverified)\s+(?:owner|ownership)\b|\b(?:cannot|can't)\s+verify\s+(?:the\s+)?(?:owner|ownership)\b",
     "face_id_unknown": r"\bface\s*id\s+unknown\b",
     "touch_not_working": r"\btouch\s+(?:not\s+working|does\s+not\s+work|doesn'?t\s+work)\b",
     "display_not_original": r"\bdisplay\s+(?:is\s+)?not\s+original\b|\bnon[-\s]?original\s+display\b",
@@ -101,6 +107,9 @@ ISSUE_COST_KEYS = {
     "camera_fault": ("parts.camera", "parts.rear_camera", "camera_cost"),
     "face_id_issue": ("parts.face_id", "face_id_cost"),
     "digitizer_issue": ("parts.screen_safe", "parts.screen_budget", "screen_cost"),
+    # Full-housing prices are intentionally not inferred from back-glass prices.
+    # When the model has no explicit housing price, keep the listing reviewable.
+    "housing_damage": ("parts.full_housing", "full_housing_cost"),
 }
 
 VERIFIED_PART_STATUSES = {"verified_screenshot", "verified_screenshot_and_page"}
@@ -131,6 +140,7 @@ ACTUAL_REPAIR_ISSUE_FLAGS = {
     "camera_fault",
     "face_id_issue",
     "digitizer_issue",
+    "housing_damage",
 }
 
 OLD_MODEL_IGNORED_FLAG = "old_model_ignored"
@@ -143,7 +153,9 @@ BLOCKING_RISK_FLAGS = {
     "no_ic_read",
     "ic_read",
     "not_original_owner",
-    "unknown_icloud",
+    "ownership_unverified",
+    "activation_lock_reported",
+    "icloud_removal_promised",
     "face_id_unknown",
     "touch_not_working",
     "display_not_original",
@@ -380,11 +392,29 @@ def score_listing(
     risky_range = risky_score_range or thresholds.get("risky_score_range", [35.0, min_score - 0.01])
 
     hard_flags = _match_flags(text, _patterns_from_rules(scoring_rules, "hard_reject_keywords", HARD_REJECT_PATTERNS))
-    if "icloud_locked" in hard_flags and _has_no_icloud_lock_proof(text):
-        hard_flags = [flag for flag in hard_flags if flag != "icloud_locked"]
+    # Activation Lock / Find My reports require seller-assisted investigation;
+    # they are not routine flips, but neither are they silently discarded.
+    reported_activation_lock = (
+        ["activation_lock_reported"]
+        if _has_explicit_activation_lock(text)
+        else []
+    )
+    hard_flags = _dedupe([*hard_flags, *_match_flags(text, {"stolen": HARD_REJECT_PATTERNS["stolen"]})])
+    if reported_activation_lock or _has_seller_reported_icloud_clear(text):
+        hard_flags = [flag for flag in hard_flags if flag not in {"icloud_locked", "activation_locked"}]
     positive_flags = _match_flags(text, _patterns_from_rules(scoring_rules, "positive_keywords", POSITIVE_PATTERNS))
+    positive_flags = _dedupe([*positive_flags, *_match_flags(text, {
+        "housing_damage": POSITIVE_PATTERNS["housing_damage"],
+    })])
     positive_flags = _dedupe([*positive_flags, *_positive_flags_from_description_signals(description_signals)])
-    risk_flags = _match_flags(text, _patterns_from_rules(scoring_rules, "risk_keywords", RISK_PATTERNS))
+    risk_flags = _dedupe([
+        *_match_flags(text, _patterns_from_rules(scoring_rules, "risk_keywords", RISK_PATTERNS)),
+        *_match_flags(text, {
+            "ownership_unverified": RISK_PATTERNS["ownership_unverified"],
+        }),
+    ])
+    if reported_activation_lock:
+        risk_flags = _dedupe([*risk_flags, "activation_lock_reported"])
     forced_issue_flag = _issue_flag_from_override(forced_issue_type)
     if forced_issue_flag:
         positive_flags = _dedupe([*positive_flags, forced_issue_flag])
@@ -409,6 +439,7 @@ def score_listing(
     estimate = _model_estimate(model, repair_values)
     storage = detect_storage(listing, forced_storage_capacity=forced_storage_capacity)
     total_cost = float(listing.get("total_cost") or 0)
+    cash_settings = planning_settings()
     estimated_parts_cost, parts_cost_available = _estimate_parts_cost(
         estimate,
         positive_flags,
@@ -446,6 +477,17 @@ def score_listing(
         resale = _empty_resale_estimate()
         resale_value = 0.0
     risk_buffer = float(estimate.get("risk_buffer", repair_values.get("default", {}).get("risk_buffer", 50)))
+    purchase_tax_rate = cash_settings["purchase_tax_rate"] or 0.0
+    parts_tax_rate = cash_settings["parts_tax_rate"] or 0.0
+    # total_cost is eBay item price plus listing shipping in the existing model.
+    # Apply only explicitly configured tax and additional cash expenses here.
+    purchase_tax_base = (
+        float(listing.get("price") or 0) + float(listing.get("shipping") or 0)
+        if listing.get("price") is not None else total_cost
+    )
+    total_cost += purchase_tax_base * purchase_tax_rate
+    total_cost += estimated_parts_cost * parts_tax_rate
+    total_cost += cash_settings["supplier_shipping"] + cash_settings["consumables"] + cash_settings["packaging"] + cash_settings["other_costs"]
     effective_min_profit = float(estimate.get("min_profit", min_profit))
     manual_review_allowed = bool(estimate.get("manual_review_allowed", False))
     estimated_profit_available = (
@@ -497,13 +539,15 @@ def score_listing(
     )
     alert_eligible, alert_ineligible_reasons = _alert_profit_eligibility(
         estimated_profit_available=estimated_profit_available,
-        profit_low=profit_low,
-        profit_mid=profit_mid,
-        profit_high=profit_high,
+        # Existing alert thresholds remain risk-adjusted; the exposed profit
+        # fields stay cash-based and the reserve is surfaced separately.
+        profit_low=profit_low - risk_buffer,
+        profit_mid=profit_mid - risk_buffer,
+        profit_high=profit_high - risk_buffer,
         min_profit=effective_min_profit,
         parts_pricing_status=parts_pricing_status,
     )
-    if not alert_eligible and estimated_profit_available and mint_profit_high >= effective_min_profit:
+    if not alert_eligible and estimated_profit_available and mint_profit_high - risk_buffer >= effective_min_profit:
         alert_ineligible_reasons = _dedupe([*alert_ineligible_reasons, "Profit depends on mint resale"])
     verification_eligible, verification_reasons = _verification_risk_eligibility(
         total_cost=total_cost,
@@ -520,7 +564,9 @@ def score_listing(
         model=model,
         storage_capacity=storage["storage_capacity"],
         resale=resale,
-        profit_mid=profit_mid,
+        # Preserve the existing evidence gate's conservative margin basis while
+        # public profit fields now represent cash profit before risk reserve.
+        profit_mid=profit_mid - risk_buffer,
         parts_pricing_status=parts_pricing_status,
         estimated_profit_available=estimated_profit_available,
         proof_flags=proof_flags,
@@ -670,15 +716,19 @@ def classify_whole_phone_listing(
         (STORAGE_PATTERN.search(title) or CARRIER_PATTERN.search(title))
         and (CLEAR_HANDSET_DAMAGE_PATTERN.search(title)
              or "back_glass_cracked" in positive_flags
+             or "housing_damage" in positive_flags
              or description_signals.get("included_device_signals"))
     )
     component_from_description = (
         [] if handset_context and description_signals.get("included_device_signals")
         else _description_component_suppress_flags(title, description, description_signals)
     )
+    not_phone_flags = _match_flags(title, NOT_PHONE_PATTERNS)
+    if handset_context and "housing_damage" in positive_flags:
+        not_phone_flags = [flag for flag in not_phone_flags if flag != "housing_not_phone"]
     suppress_flags = _dedupe(
         [
-            *_match_flags(title, NOT_PHONE_PATTERNS),
+            *not_phone_flags,
             *([] if handset_context else _screen_part_suppress_flags(title)),
             *([] if handset_context else _structural_component_suppress_flags(title)),
             *component_from_description,
@@ -1146,8 +1196,41 @@ def _proof_flags(text: str, positive_flags: list[str]) -> list[str]:
     return _dedupe(flags)
 
 
-def _has_no_icloud_lock_proof(text: str) -> bool:
-    return bool(re.search(PROOF_PATTERNS["proof_no_icloud_lock"], text, re.IGNORECASE))
+def _has_explicit_activation_lock(text: str) -> bool:
+    if re.search(r"\bfind\s+my\s+(?:is\s+)?(?:on|enabled)\b", text, re.IGNORECASE):
+        return True
+    phrase = re.compile(
+        r"\b(?:icloud|fmi|apple\s+id|activation)\s+lock(?:ed)?\b|"
+        r"\blocked\s+to\s+owner\b|\bowner\s+locked\b",
+        re.IGNORECASE,
+    )
+    for match in phrase.finditer(text):
+        before = text[max(0, match.start() - 24):match.start()]
+        after = text[match.end():match.end() + 32]
+        if re.search(r"\b(?:no|not|without|never)\s*$", before, re.IGNORECASE):
+            continue
+        if re.match(
+            r"\s+(?:(?:is|was|has\s+been)\s+)?(?:off|removed|disabled|unlocked|cleared|clean|not\s+present)\b",
+            after,
+            re.IGNORECASE,
+        ):
+            continue
+        return True
+    return False
+
+
+def _has_seller_reported_icloud_clear(text: str) -> bool:
+    return bool(re.search(
+        r"\b(?:icloud|fmi)(?:\s+lock)?\s+(?:is\s+)?(?:off|removed|disabled|unlocked|clean)\b|"
+        r"\bactivation\s+lock\s+(?:is\s+)?(?:off|removed|disabled|unlocked|clean|not\s+present)\b|"
+        r"\b(?:icloud|activation)\s+lock\s+not\s+present\b|"
+        r"\bfind\s+my\s+(?:is\s+)?(?:off|disabled|removed)\b|"
+        r"\bno\s+(?:activation\s+|icloud\s+)lock(?:ed)?\b|"
+        r"\bnot\s+(?:icloud|activation)\s+lock(?:ed)?\b|"
+        r"\b(?:icloud|activation)\s+is\s+not\s+locked\b",
+        text,
+        re.IGNORECASE,
+    ))
 
 
 def _suspicious_spec_flags(text: str, model: str) -> list[str]:
@@ -1165,7 +1248,7 @@ def _screen_part_suppress_flags(title: str) -> list[str]:
     high_confidence_component = bool(HIGH_CONFIDENCE_SCREEN_COMPONENT_PATTERN.search(title))
     if (high_confidence_component and CLEAR_HANDSET_DAMAGE_PATTERN.search(title)
             and (STORAGE_PATTERN.search(title) or CARRIER_PATTERN.search(title))
-            and not re.search(r"\b(?:oem|replacement|assembly|digitizer|screen\s+for\s+iphone)\b", title, re.I)):
+            and not re.search(r"\b(?:oem|replacement|assembly|screen\s+for\s+iphone)\b", title, re.I)):
         return []
     if not high_confidence_component and not PARTS_ONLY_PATTERN.search(title) and not SCREEN_PART_LISTING_PATTERN.search(title):
         return []
@@ -1205,6 +1288,8 @@ CLEAR_HANDSET_DAMAGE_PATTERN = re.compile(
     r"(?:screen|display|oled|lcd|back\s+glass|battery|camera|face\s*id)|"
     r"(?:screen|display|oled|lcd|battery|face\s*id)\s+(?:is\s+)?"
     r"(?:cracked|broken|damaged|bad|faulty)|"
+    r"(?:damaged|cracked|broken|bent)\s+(?:full\s+)?housing|"
+    r"housing\s+(?:is\s+)?(?:damaged|cracked|broken|bent)|"
     r"needs?\s+(?:a\s+)?(?:new|replacement)\s+(?:battery|screen|display)|"
     r"battery\s+needs?\s+(?:a\s+)?replacement|"
     r"cracked\s+back\s+glass)\b",
@@ -1655,7 +1740,9 @@ def _profit_range(
 ) -> tuple[float, float, float]:
     if not available:
         return 0.0, 0.0, 0.0
-    cost_basis = total_cost + estimated_parts_cost + risk_buffer
+    # Risk reserve is a planning adjustment, not a cash payment. Keep it out of
+    # the cash-profit fields; the UI presents it as a separate risk-adjusted view.
+    cost_basis = total_cost + estimated_parts_cost
 
     def net_profit(sale_price: float) -> float:
         exit_costs = _estimated_exit_costs(sale_price, exit_cost_model)
@@ -1674,6 +1761,14 @@ def _exit_cost_model(resale_research: dict[str, Any] | None) -> dict[str, Any]:
     model = resale_research.get("__exit_cost_model__")
     if not isinstance(model, dict) or not bool(model.get("enabled")):
         return {}
+    # Fee assumptions are process configuration, kept in memory and never
+    # written back to the resale research dataset.
+    model = dict(model)
+    model["seller_fee_rate"] = float(os.getenv("SWAPPA_SELLER_FEE_RATE", model.get("seller_fee_rate", 0.03)))
+    model["buyer_fee_rate"] = float(os.getenv("SWAPPA_BUYER_FEE_RATE", model.get("buyer_fee_rate", 0.03)))
+    model["payment_processing_rate"] = float(os.getenv("SWAPPA_PAYPAL_RATE", model.get("payment_processing_rate", 0.0349)))
+    model["payment_processing_fixed"] = float(os.getenv("SWAPPA_PAYPAL_FIXED", model.get("payment_processing_fixed", 0.49)))
+    model["buyer_sales_tax_rate"] = float(os.getenv("RESALE_BUYER_TAX_RATE", "0") or 0)
     return model
 
 
@@ -1688,9 +1783,15 @@ def _estimated_exit_costs(sale_price: float, model: dict[str, Any] | None) -> di
     processing_base = sale_price
     if bool(model.get("payment_processing_base_includes_buyer_fee")):
         processing_base *= 1.0 + buyer_fee_rate
+    processing_base *= 1.0 + max(0.0, float(model.get("buyer_sales_tax_rate") or 0.0))
 
     selling_fees = (sale_price * seller_fee_rate) + (processing_base * processing_rate) + processing_fixed
-    outbound_shipping = _tiered_outbound_shipping(sale_price, model.get("outbound_shipping_tiers"))
+    configured_outbound = os.getenv("OUTBOUND_SHIPPING")
+    outbound_shipping = (
+        max(0.0, float(configured_outbound))
+        if configured_outbound not in (None, "")
+        else _tiered_outbound_shipping(sale_price, model.get("outbound_shipping_tiers"))
+    )
     return {
         "selling_fees": selling_fees,
         "outbound_shipping": outbound_shipping,
@@ -1756,11 +1857,15 @@ def _estimate_parts_cost(
         return round(float(forced_part_cost), 2), float(forced_part_cost) > 0
     issue_costs = []
     missing_required_cost = False
+    charged_cost_groups: set[tuple[str, ...]] = set()
     forced_flag = _issue_flag_from_override(forced_issue_type)
     active_flags = [forced_flag] if forced_flag else list(positive_flags)
     for flag, cost_keys in ISSUE_COST_KEYS.items():
         if flag not in active_flags:
             continue
+        if cost_keys in charged_cost_groups:
+            continue
+        charged_cost_groups.add(cost_keys)
         cost = _estimate_cost(estimate, cost_keys)
         if cost is None or cost <= 0:
             missing_required_cost = True
@@ -1794,9 +1899,13 @@ def _estimate_parts_cost_from_nearest_models(
     active_flags = [forced_flag] if forced_flag else list(positive_flags)
     total = 0.0
     sources: list[str] = []
+    charged_cost_groups: set[tuple[str, ...]] = set()
     for flag, cost_keys in ISSUE_COST_KEYS.items():
         if flag not in active_flags:
             continue
+        if cost_keys in charged_cost_groups:
+            continue
+        charged_cost_groups.add(cost_keys)
         candidates: list[tuple[int, int, float, str]] = []
         for candidate_model, candidate_estimate in repair_values.items():
             candidate_generation = _iphone_generation(candidate_model)
@@ -1969,6 +2078,9 @@ def _manual_review_reasons(
         "ic_read": "IC read mentioned",
         "not_original_owner": "Not original owner",
         "unknown_icloud": "Cannot verify iCloud",
+        "icloud_removal_promised": "Seller says iCloud/Find My can be removed — verify removal before purchase",
+        "ownership_unverified": "Ownership unverified — manual investigation required",
+        "activation_lock_reported": "Activation Lock / Find My reported — seller-assisted removal must be verified",
         "face_id_unknown": "Face ID unknown",
         "touch_not_working": "Touch not working",
         "display_not_original": "Display not original",
@@ -2046,6 +2158,9 @@ def _risk_flags_for_score(
     profit_mid: float,
     min_profit: float,
 ) -> list[str]:
+    # An unreported or explicitly unknown iCloud state is informational only;
+    # it must not lower a listing's score or change its otherwise valid tier.
+    risk_flags = [flag for flag in risk_flags if flag != "unknown_icloud"]
     if not {"for_parts", "as_is"}.intersection(risk_flags):
         return risk_flags
     if _for_parts_as_is_is_context_only(

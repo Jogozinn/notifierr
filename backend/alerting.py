@@ -1,11 +1,20 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import re
 from typing import Any
 
 
 ACTIONABLE_TIERS = ("GEM", "PROFITABLE", "REVIEW")
 VERIFIED_PARTS_STATUSES = {"verified_screenshot", "verified_screenshot_and_page"}
+ICLOUD_CLEAR_REPORTED = re.compile(
+    r"\b(?:icloud(?:\s+lock)?\s+(?:is\s+)?(?:off|removed|signed\s+out|unlocked|clean)|"
+    r"activation\s+lock\s+(?:is\s+)?(?:off|removed|disabled|unlocked|clean|not\s+present)|"
+    r"find\s+my\s+(?:is\s+)?(?:off|disabled|removed)|fmi\s+(?:is\s+)?(?:off|removed)|"
+    r"no\s+(?:activation\s+|icloud\s+)lock(?:ed)?|not\s+(?:icloud|activation)\s+lock(?:ed)?|"
+    r"(?:icloud|activation)\s+is\s+not\s+locked)\b",
+    re.IGNORECASE,
+)
 ESTIMATED_PARTS_STATUSES = {"estimated", "verified_screenshot_low_confidence", "fallback", "manual_part_update"}
 COMPONENT_FLAGS = {
     "accessory_not_phone",
@@ -103,6 +112,8 @@ def evaluate_alert_decision(item: dict[str, Any], result: Any, current_settings:
     storage = item.get("storage_capacity") or getattr(result, "storage_capacity", None)
     carrier = _carrier_status(item, result)
     risk_flags = set(item.get("risk_flags") or getattr(result, "risk_flags", []) or [])
+    listing_text = f"{item.get('title') or ''} {item.get('raw_description') or ''}"
+    activation_status_unverified = not bool(ICLOUD_CLEAR_REPORTED.search(listing_text))
     manual_review_reason = str(item.get("manual_review_reason") or getattr(result, "manual_review_reason", "") or "").lower()
     evidence_risks = set()
     if "model_spec_mismatch" in classification_flags or "model/spec mismatch" in manual_review_reason:
@@ -132,11 +143,24 @@ def evaluate_alert_decision(item: dict[str, Any], result: Any, current_settings:
         warnings.append("AUCTION_PRICE_NOT_FINAL")
     if risk_flags:
         warnings.extend(f"SOFT_RISK_{flag.upper()}" for flag in sorted(risk_flags))
+    activation_lock_reported = "activation_lock_reported" in risk_flags
+    if activation_status_unverified and not activation_lock_reported:
+        warnings.append("ICLOUD_UNVERIFIED")
+    elif activation_lock_reported:
+        warnings.append("ACTIVATION_LOCK_REPORTED")
+    else:
+        warnings.append("ICLOUD_STATUS_SELLER_REPORTED")
+    if "icloud_removal_promised" in risk_flags:
+        warnings.append("ICLOUD_REMOVAL_PROMISED")
     warnings.extend(sorted(evidence_risks))
 
     confidence = "high" if whole_phone_passed and model != "unknown" and resale_available and parts_status in VERIFIED_PARTS_STATUSES else (
         "medium" if whole_phone_probable and model != "unknown" and resale_available and parts_available else "low"
     )
+    routine_blocking_risks = risk_flags.intersection({
+        "activation_lock_reported", "ownership_unverified", "not_original_owner", "icloud_removal_promised",
+    })
+    routine_blocked = bool(routine_blocking_risks)
     hard_blocked = bool(blocking)
     pricing_complete = resale_available and parts_available and has_repair_issue
 
@@ -151,7 +175,8 @@ def evaluate_alert_decision(item: dict[str, Any], result: Any, current_settings:
         and score >= min_score
         and conservative >= gem_profit_min
         and expected_roi >= gem_roi_min
-        and not risk_flags.intersection({"unknown_issue", "multiple_issues", "unknown_icloud", "untested"})
+        and not risk_flags.intersection({"unknown_issue", "multiple_issues", "untested"})
+        and not routine_blocked
         and not evidence_risks
     ):
         return _decision("GEM", blocking, warnings, conservative, expected, upside, expected_roi, confidence, [
@@ -169,6 +194,7 @@ def evaluate_alert_decision(item: dict[str, Any], result: Any, current_settings:
         and expected >= profitable_profit_min
         and conservative >= -25
         and expected_roi >= profitable_roi_min
+        and not routine_blocked
         and not evidence_risks
     ):
         return _decision("PROFITABLE", blocking, warnings, conservative, expected, upside, expected_roi, confidence, [

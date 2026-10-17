@@ -97,4 +97,4 @@ def test_item_can_be_rescored_after_manual_part_update(monkeypatch, tmp_path):
     assert rescored["estimated_parts_cost_available"] is True
     assert rescored["estimated_parts_cost"] == 25
     assert rescored["estimated_profit_available"] is True
-    assert rescored["profit_mid"] == 275
+    assert rescored["profit_mid"] == 315

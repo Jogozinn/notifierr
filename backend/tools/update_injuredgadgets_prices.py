@@ -101,6 +101,8 @@ class FetchResult:
 
 def main() -> int:
     args = parse_args()
+    if args.replace_existing and not (args.replacement_reason or "").strip():
+        raise SystemExit("--replacement-reason is required with --replace-existing")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     if args.make_html_folders:
@@ -125,7 +127,11 @@ def main() -> int:
     for model, errors in fetch_result.errors.items():
         audit_by_model.setdefault(model, {})
         audit_by_model[model]["_errors"] = errors
-    next_repair_values = merge_repair_values(current_repair_values, sources, parts_by_model)
+    next_repair_values = merge_repair_values(
+        current_repair_values, sources, parts_by_model,
+        replace_existing=args.replace_existing,
+        replacement_reason=args.replacement_reason,
+    )
     raw_payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": "InjuredGadgets public category pages",
@@ -137,6 +143,10 @@ def main() -> int:
         "errors": fetch_result.errors,
         "audit": audit_by_model,
         "repair_values_preview": next_repair_values,
+        "replacement_policy": {
+            "replace_existing": args.replace_existing,
+            "reason": args.replacement_reason or None,
+        },
     }
 
     logger.info("Fetched %s products across %s models", len(products), len(parts_by_model))
@@ -145,7 +155,14 @@ def main() -> int:
     logger.info("Wrote raw product/audit output to %s", args.raw_output)
 
     if args.write:
-        args.repair_values.write_text(json.dumps(next_repair_values, indent=2), encoding="utf-8")
+        backup_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        backup_path = args.repair_values.with_name(args.repair_values.name + f".bak-{backup_stamp}")
+        backup_path.write_text(args.repair_values.read_text(encoding="utf-8"), encoding="utf-8")
+        temporary_path = args.repair_values.with_suffix(args.repair_values.suffix + ".tmp")
+        temporary_path.write_text(json.dumps(next_repair_values, indent=2), encoding="utf-8")
+        json.loads(temporary_path.read_text(encoding="utf-8"))
+        temporary_path.replace(args.repair_values)
+        logger.info("Backed up previous repair values to %s", backup_path)
         logger.info("Updated repair values at %s", args.repair_values)
     else:
         logger.info("Dry run complete; repair_values.json was not changed")
@@ -159,6 +176,14 @@ def parse_args() -> argparse.Namespace:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="Fetch and audit prices without updating repair_values.json.")
     mode.add_argument("--write", action="store_true", help="Fetch prices and update repair_values.json.")
+    parser.add_argument(
+        "--replace-existing", action="store_true",
+        help="Allow fetched prices to replace current values. Default is fill-missing-only.",
+    )
+    parser.add_argument(
+        "--replacement-reason", default=None,
+        help="Required explanation when --replace-existing is enabled.",
+    )
     mode.add_argument("--make-html-folders", action="store_true", help="Create local HTML folder placeholders and exit.")
     parser.add_argument("--sources", type=Path, default=DEFAULT_SOURCES_PATH)
     parser.add_argument("--repair-values", type=Path, default=DEFAULT_REPAIR_VALUES_PATH)
@@ -812,7 +837,12 @@ def merge_repair_values(
     current: dict[str, Any],
     sources: dict[str, Any],
     parts_by_model: dict[str, dict[str, float]],
+    *,
+    replace_existing: bool = False,
+    replacement_reason: str | None = None,
 ) -> dict[str, Any]:
+    if replace_existing and not (replacement_reason or "").strip():
+        raise ValueError("replacement_reason is required when replace_existing is enabled")
     default_min_profit = current.get("default", {}).get("min_profit", 75)
     ordered_models = ["default"] + [source["model"] for source in sources.get("models", [])]
     for model in current:
@@ -824,8 +854,15 @@ def merge_repair_values(
         existing = current.get(model, {})
         existing_parts = normalize_parts(existing)
         fetched_parts = parts_by_model.get(model, {})
-        parts = {**existing_parts, **fetched_parts}
+        # Current baselines often have hand-verified provenance that the legacy
+        # scraper cannot assess. Preserve them unless an operator explicitly
+        # opts into replacement; newly found values can still fill gaps.
+        parts = dict(existing_parts)
+        for part_name, fetched_price in fetched_parts.items():
+            if replace_existing or part_name not in parts:
+                parts[part_name] = fetched_price
         entry = {
+            **existing,
             "resale_value": existing.get("resale_value", 0),
             "risk_buffer": existing.get("risk_buffer", current.get("default", {}).get("risk_buffer", 50)),
             "min_profit": existing.get("min_profit", default_min_profit),
