@@ -145,4 +145,3 @@ Regression/counterexamples: Quoted MDM/LOCK, ordinary remote-management lock, no
 Listings: v1|820472409145|0, v1|960304017707|0, v1|147726430480|0, v1|168922830050|0, v1|920234312382|0
 
 Source: backend/scorer.py:HARD_REJECT_PATTERNS; backend/scorer.py:_functionality_signals; backend/research_candidates.py:normalized; backend/research_candidates.py:context_states; tests/test_research_replay.py.
-
