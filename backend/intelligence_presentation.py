@@ -51,7 +51,7 @@ def report_notice(content, report_id, title):
     prefix = "Partial review. " if content.get("incomplete") else ""
     return {
         "title": "Notifierr · " + excerpt(brief.get("headline") or title, 90),
-        "body": prefix + excerpt(brief.get("notification") or brief["summary"], 180),
+        "body": prefix + excerpt(brief["summary"], 180),
         "url": "/?report=" + report_id,
         "tag": "notifierr-daily-" + report_id,
         "tier": "DAILY",

@@ -57,6 +57,8 @@ Use significance routine for ordinary recurrences, unverified speculative upside
 for a substantial new practical consequence; urgent only for high-confidence harm requiring immediate owner action.
 Set material_change true only for a substantive change in consequence, not merely another supporting listing. Give a
 specific notification_reason only when independently notifying the owner is justified. Recommendations never enact rules.
+Lead the briefing and notification with the most important practical consequence. Routine execution details and provider
+terminology belong in Technical, unless an ongoing failure requires the owner's action.
 Use current_operations to distinguish resolved historical incidents from current actions. Do not recommend device renewal
 when an active enrollment and recent accepted dispatches show recovery. Historical skipped alerts are not current outages.
 """

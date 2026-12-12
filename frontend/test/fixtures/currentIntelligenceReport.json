@@ -1,0 +1,678 @@
+{
+  "id": "12e3be3e429c4e4ca562b2ca0c843284",
+  "report_day": "2026-12-12",
+  "title": "Notifierr daily intelligence · 2026-12-12",
+  "created_at": "2026-12-12T05:06:12.327279+00:00",
+  "updated_at": "2026-12-12T05:06:12.327279+00:00",
+  "content": {
+    "ai_health": {
+      "last_success_at": "2026-12-12T05:05:50.516233+00:00",
+      "latest_run": {
+        "error": "",
+        "finished_at": "2026-12-12T05:05:50.516233+00:00",
+        "heartbeat_at": "2026-12-12T05:05:50.516233+00:00",
+        "id": "a889a780bf5749299d8ebe7e2ad9f442",
+        "model": "gpt-6.1-terra",
+        "started_at": "2026-12-12T05:04:07.310975+00:00",
+        "status": "completed"
+      },
+      "recent_runs": [
+        {
+          "error": "",
+          "finished_at": "2026-12-12T05:05:50.516233+00:00",
+          "heartbeat_at": "2026-12-12T05:05:50.516233+00:00",
+          "id": "a889a780bf5749299d8ebe7e2ad9f442",
+          "model": "gpt-6.1-terra",
+          "started_at": "2026-12-12T05:04:07.310975+00:00",
+          "status": "completed"
+        },
+        {
+          "error": "",
+          "finished_at": "2026-12-12T04:59:13.907926+00:00",
+          "heartbeat_at": "2026-12-12T04:59:13.907926+00:00",
+          "id": "7ec5aa478bce42c49806b8f163b5b807",
+          "model": "gpt-6.1-terra",
+          "started_at": "2026-12-12T04:57:30.858369+00:00",
+          "status": "completed"
+        },
+        {
+          "error": "",
+          "finished_at": "2026-12-12T04:31:08.075731+00:00",
+          "heartbeat_at": "2026-12-12T04:31:08.075731+00:00",
+          "id": "6c9ba14f096b4de3a07627c2116472fc",
+          "model": "gpt-6.1-terra",
+          "started_at": "2026-12-12T04:29:33.595547+00:00",
+          "status": "completed"
+        },
+        {
+          "error": "",
+          "finished_at": "2026-12-12T04:28:07.198442+00:00",
+          "heartbeat_at": "2026-12-12T04:28:07.198442+00:00",
+          "id": "1a8718fa38494626a39bdc1583ef9ed1",
+          "model": "gpt-6.1-terra",
+          "started_at": "2026-12-12T04:23:25.258855+00:00",
+          "status": "completed"
+        },
+        {
+          "error": "Owner invalidated false completion: Authenticated Codex execution was blocked before reading evidence. No AI analysis occurred; restore the derived evidence cursor and preserve failed output.",
+          "finished_at": "2026-12-12T04:14:23.507434+00:00",
+          "heartbeat_at": "2026-12-12T04:14:23.507434+00:00",
+          "id": "dcea7b4dcd004ce6b37882f113d78027",
+          "model": "gpt-6.1-terra",
+          "started_at": "2026-12-12T04:13:52.608421+00:00",
+          "status": "failed"
+        }
+      ],
+      "stale": false,
+      "state": "healthy"
+    },
+    "alert_investigation": "Scoring eligibility is distinct from classification and delivery. 227657729198 and 840212733608 were eligible at scoring and have unsubscribed-device skips; their current decisions are ineligible because they are too old. 860225782127 was eligible and has a recorded send as well as skips. 366875762953 changed from eligible to ineligible after its recorded price changed. In contrast, 860225228105 was ineligible at scoring despite a good bucket because expected profit was unavailable or below the review minimum, and 147724634992 was blocked for water damage. Current operations show one active device and recent provider acceptance, so historical skips do not establish a current outage; acceptance is not proof of phone display. The supplied counters and partial event trail do not support a delivery rate.",
+    "analysis_completed_at": "2026-12-12T05:05:50.516233+00:00",
+    "analysis_run_id": "a889a780bf5749299d8ebe7e2ad9f442",
+    "briefing": {
+      "attention": [
+        "Verify account access and the complete repair scope before acting on a projected margin.",
+        "Reconcile past skipped alerts and monitor new dispatches."
+      ],
+      "headline": "Check account locks and repair scope before trusting margins",
+      "market_observation": "Broad searches found most attributed new listings, though overlap prevents a judgment about whether narrower searches add unique opportunities.",
+      "notification": "Provider acceptance has resumed; it does not confirm display on the phone, and old skips alone do not warrant device renewal.",
+      "summary": "A phone described as inaccessible to its previous owner was assessed using normal resale assumptions, and other promising estimates omitted seller-disclosed faults. Earlier alert skips are documented, but the enrolled device has since had pushes accepted by the provider.",
+      "uncertainty": "Most selected listings lack descriptions, and no actual repair or resale outcomes validate the estimates."
+    },
+    "changes_since": "2026-12-12T04:28:41.697785+00:00",
+    "conclusion": "Prioritize account-lock interpretation and complete repair estimates: a handset explicitly described as inaccessible to its previous owner's account was eligible at scoring with a normal resale projection, and other eligible estimates omitted disclosed defects. Several active listings remain worth manual investigation, but their current decisions are too old and their margins are unverified; ended listings are historical evidence only. Contrary evidence includes correctly blocked water-damaged and no-power phones, complete extraction of some multi-defect listings, and recent provider-accepted pushes. Historical device skips do not establish a current outage.",
+    "coverage": {
+      "archive_limit": 2000,
+      "archive_records_available_bounded": 2000,
+      "changed_records": 2657,
+      "current_limit": 1500,
+      "current_records_available": 888,
+      "deferred_records": 2537,
+      "description_excerpt_limit": 4000,
+      "selected_records": 120,
+      "trace_limit": 1000
+    },
+    "current_operations": {
+      "active_push_devices": 1,
+      "discord_available": false,
+      "interpretation": "Historical skips are not evidence of a current outage. Do not ask to renew an enrolled working device solely because historical attempts failed. Accepted pushes demonstrate provider dispatch, not phone display.",
+      "last_background_success_at": "2026-12-12T05:00:59.411130+00:00",
+      "last_push_provider_acceptance_at": "2026-12-12T05:05:55.657802+00:00",
+      "observed_at": "2026-12-12T05:06:15.415501+00:00",
+      "provider_acceptance_is_phone_display_proof": false,
+      "push_enabled": true,
+      "push_reenrollment_required": false,
+      "scanner_overdue": false
+    },
+    "daily_discoveries": [
+      {
+        "brief": {
+          "action": "Treat the account restriction as unresolved and verify removal and resale eligibility before relying on the estimate.",
+          "impact": "A projected margin can look compelling even when the seller says the phone cannot be activated for normal use.",
+          "title": "An inaccessible phone was valued like a usable handset"
+        },
+        "confidence": "high",
+        "counterexamples": [
+          "407427604060 carries an activation-lock warning and was eligible only for review.",
+          "WiFi-only wording alone does not establish an account lock or blacklist."
+        ],
+        "evidence": "The seller of 307330534193 explicitly says the phone remains associated with its previous owner's Apple account, cannot be activated or accessed normally, and is sold for salvage. Its scoring trace nevertheless records only iCloud unverified and marks it eligible as profitable with $116.68 expected profit from ordinary handset resale. It is currently active but ineligible because it is too old; its delivery evidence records unsubscribed-device skips, not a send. This is a stronger consequence than the previously reported missing connectivity context. Separately, ended 377724642337 expressly says Spectrum-only and network locked, while its trace says carrier unknown and uses a $582 storage-specific resale midpoint.",
+        "finding_key": "esn_carrier_and_activation_context",
+        "human_title": "An inaccessible phone was valued like a usable handset",
+        "id": "32655b48ce7e46b182b202cd436ea2f0",
+        "kind": "false_positive",
+        "listing_ids": [
+          "v1|307330534193|0",
+          "v1|377724642337|0",
+          "v1|407427604060|0"
+        ],
+        "material_change": true,
+        "notification_reason": "A seller-described inaccessible handset received an eligible profitable assessment using ordinary resale assumptions.",
+        "observed_at": "2026-12-12T05:05:50.516233+00:00",
+        "practical_impact": "A projected margin can look compelling even when the seller says the phone cannot be activated for normal use.",
+        "prior_report": null,
+        "recommendation": "Recognize seller-reported account association and inability to activate as explicit unresolved restrictions, and make ordinary handset resale conditional on their verification. Preserve carrier-specific context separately.",
+        "recommended_action": "Treat the account restriction as unresolved and verify removal and resale eligibility before relying on the estimate.",
+        "regression_test": "Replay previous-owner account association with inability to activate, explicit activation lock, seller-reported account removal, carrier-only restriction, and a clean verified handset; assert distinct restriction states and no unsupported ordinary-resale conclusion.",
+        "significance": "notable",
+        "source_run_id": "a889a780bf5749299d8ebe7e2ad9f442",
+        "status": "developing",
+        "title": "Seller-reported account association did not prevent an ordinary resale projection"
+      },
+      {
+        "brief": {
+          "action": "Review every disclosed fault and obtain a complete repair assessment before relying on a margin.",
+          "impact": "An attractive projected margin can omit a repair or diagnosis that materially changes the decision.",
+          "title": "Repair estimates can leave out faults the seller disclosed"
+        },
+        "confidence": "high",
+        "counterexamples": [
+          "407427826005 extracts screen, battery and back-glass issues together.",
+          "336938735859 is blocked for its disclosed bent frame despite a positive modeled estimate."
+        ],
+        "evidence": "840212827600 was eligible at scoring with $10.95 in estimated parts and $113.61 expected profit, but its title and description disclose bad audio as well as a service battery; only the battery is extracted. 840212864005 was eligible for review with $66.80 in parts for LCD and back glass, although the seller also reports a bad ear speaker and 78% battery health. 407427519608 discloses cracked front and back plus bad LCD but the eligible trace prices only the display. Trace-only 900163518110 names cracked back and camera while pricing only the back. Previously reported 168921042073 again shows low battery alongside a back-only estimate; it is now sold. These are incomplete modeled scenarios, not measured overstatements or realized losses.",
+        "finding_key": "unpriced_additional_defects",
+        "human_title": "Repair estimates can leave out faults the seller disclosed",
+        "id": "5c9f7c19e3944c77a7b94e143cf3e477",
+        "kind": "pricing",
+        "listing_ids": [
+          "v1|840212827600|0",
+          "v1|840212864005|0",
+          "v1|407427519608|0",
+          "v1|900163518110|0",
+          "v1|168921042073|0"
+        ],
+        "material_change": true,
+        "notification_reason": "A newly examined, currently active listing was previously eligible with a battery-only estimate despite explicitly disclosed bad audio; similar omissions appear in other eligible  ",
+        "observed_at": "2026-12-12T04:59:13.907926+00:00",
+        "practical_impact": "An attractive projected margin can omit a repair or diagnosis that materially changes the decision.",
+        "prior_report": "2026-12-03-220121.md",
+        "recommendation": "Capture disclosed faults and mark the repair scenario incomplete until each relevant fault is priced or explicitly left unresolved.",
+        "recommended_action": "Review every disclosed fault and obtain a complete repair assessment before relying on a margin.",
+        "regression_test": "Replay battery plus bad audio, LCD plus bad ear speaker, front/back plus LCD, and back plus camera damage; require an incomplete-cost state when a disclosed fault lacks a supported estimate.",
+        "significance": "notable",
+        "source_run_id": "7ec5aa478bce42c49806b8f163b5b807",
+        "status": "developing",
+        "title": "Eligible estimates omit additional seller-disclosed defects"
+      }
+    ],
+    "findings": [
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "407427826005 extracts screen, battery and back-glass issues together.",
+          "840212656242 marks its Face ID part price unavailable and profit unavailable."
+        ],
+        "evidence": "Trace-only 407427675709 was eligible for review with high decision confidence and $43.95 in parts for a cracked screen, while its title also names a bad battery and charging port; neither appears in extracted repairs. Active 840212670312 was eligible at scoring with $66.80 for LCD and back glass, but its description also reports a blurry front camera; it is now too old. Trace-only 840212544447 names cracked back and rear camera but prices only back glass. Active 287793508951 reports heavy screen scratches, a camera message and 78% battery alongside its back-glass estimate; whether each requires repair is unresolved. These are incomplete scenarios, not measured losses.",
+        "finding_key": "unpriced_additional_defects",
+        "human_title": "Repair estimates still miss some disclosed problems",
+        "id": "5c9f7c19e3944c77a7b94e143cf3e477",
+        "kind": "pricing",
+        "listing_ids": [
+          "v1|407427675709|0",
+          "v1|840212670312|0",
+          "v1|840212544447|0",
+          "v1|287793508951|0"
+        ],
+        "material_change": false,
+        "notification_reason": null,
+        "practical_impact": "An attractive estimated margin may exclude repair or diagnosis costs.",
+        "prior_report": "2026-12-03-220121.md",
+        "recommendation": "Record each disclosed fault or condition and distinguish priced repairs from unresolved diagnosis and cosmetic effects before presenting a complete margin.",
+        "recommended_action": "Check the complete seller description and obtain a repair assessment before relying on a projection.",
+        "regression_test": "Replay screen plus bad battery and charging port, LCD plus blurry camera, and cracked back plus camera damage; require explicit unresolved scope where a defect lacks a supported price.",
+        "revision": 4,
+        "significance": "routine",
+        "status": "developing",
+        "title": "Eligible repair scenarios still omit explicit additional faults"
+      },
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "960299959015 is correctly rejected as a display component.",
+          "307330543080 is correctly rejected as a multi-phone lot."
+        ],
+        "evidence": "128246885500 is an OEM service support frame, 801031890414 is a glass-removal tool, and 257894469814 is a battery case; each is ambiguous rather than classified as a component. 840212596079 describes four smartphones but lacks a lot flag, although old-model and other blockers prevent eligibility. The replacement display 960299959015 and eight-phone lot 307330543080 are correctly excluded. These are recurring classification and review-noise issues, not delivered handset alerts.",
+        "finding_key": "component_and_lot_boundary",
+        "human_title": "Some accessories and lots still appear as uncertain phones",
+        "id": "8b3c01404ef04296b40acb84a8116602",
+        "kind": "data_quality",
+        "listing_ids": [
+          "v1|128246885500|0",
+          "v1|801031890414|0",
+          "v1|257894469814|0",
+          "v1|840212596079|0",
+          "v1|960299959015|0"
+        ],
+        "material_change": false,
+        "notification_reason": null,
+        "practical_impact": "Non-handset results add review noise and could contaminate valuation if other safeguards change.",
+        "prior_report": "2026-12-04-211759.md",
+        "recommendation": "Retain explicit accessory, tool and quantity evidence while distinguishing a phone sold with accessories from an accessory sold for a phone.",
+        "recommended_action": "Use these examples to test the handset boundary.",
+        "regression_test": "Replay a service frame, removal tool, battery case, parenthesized multi-phone quantity, replacement display and single handset with excluded accessories.",
+        "revision": 4,
+        "significance": "routine",
+        "status": "developing",
+        "title": "Explicit tools, cases and parenthesized lots remain ambiguous"
+      },
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "128246158247 identifies damaged LCD as a screen issue.",
+          "840212721096 identifies a cracked camera lens.",
+          "Unspecified cracked glass does not identify front versus back."
+        ],
+        "evidence": "Active 336938685911 says cracked LCD and back, and 336938660573 says cracked LCD, yet both have no detected repair and unavailable profit. Active 267869996644 says damaged display but its trace has no repair issues. Active 117565791411 says cracked front and back, and 840212781411 says cracked cam lens, yet neither has a detected repair. They are currently ineligible and too old, with descriptions missing; they are review hypotheses, not demonstrated profitable misses.",
+        "finding_key": "cracked_glass_terminology_missed",
+        "human_title": "Common damage wording can leave phones unpriced",
+        "id": "cb12d2da1579451b88b63ba199d6df3d",
+        "kind": "missed_opportunity",
+        "listing_ids": [
+          "v1|336938685911|0",
+          "v1|336938660573|0",
+          "v1|267869996644|0",
+          "v1|117565791411|0",
+          "v1|840212781411|0"
+        ],
+        "material_change": false,
+        "notification_reason": null,
+        "practical_impact": "Potentially reviewable handsets may receive no usable repair estimate.",
+        "prior_report": null,
+        "recommendation": "Evaluate seller wording and punctuation variants against the title and available description while retaining uncertainty about the affected surface and repair scope.",
+        "recommended_action": "Review the full description and confirm the damage before assessing any of these listings.",
+        "regression_test": "Replay cracked LCD and back, damaged display, cracked front and back, cracked cam lens, and unspecified cracked glass alongside intact-screen and accessory controls.",
+        "revision": 4,
+        "significance": "routine",
+        "status": "developing",
+        "title": "Display and damage shorthand continues to suppress useful estimates"
+      },
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "860225782127, 860226228187 and 287794064146 have recorded sends.",
+          "Provider acceptance does not prove that a phone displayed the notification.",
+          "An unavailable cancellation can be appropriate after an earlier eligible decision."
+        ],
+        "evidence": "227657729198 and 840212733608 were eligible at scoring and have recorded unsubscribed-device skips; both are now too old. 860225782127 has both skips and a sent event. 366875762953 was eligible at $340 in cycle 9775 but ineligible at $399.99 in cycle 9776, illustrating why eligibility must be joined to its timestamp. Current operations report an active enrolled device, no reenrollment requirement, and recent provider acceptance. The operational summary reports 748 skip events, nine unavailable cancellations and three sends; Python reports 43 distinct eligible listings while trace_audit reports 44 eligible scoring rows. These measures cannot be combined into a delivery rate.",
+        "finding_key": "eligible_notification_delivery_gap",
+        "human_title": "Alert dispatch has recovered after earlier skips",
+        "id": "4fe5b289b0414aacb60527788fe6399e",
+        "kind": "system",
+        "listing_ids": [
+          "v1|227657729198|0",
+          "v1|840212733608|0",
+          "v1|860225782127|0",
+          "v1|366875762953|0"
+        ],
+        "material_change": false,
+        "notification_reason": null,
+        "practical_impact": "Some historical qualifying alerts did not reach a subscribed device, but current provider dispatch is working.",
+        "prior_report": "2026-12-04-211759.md",
+        "recommendation": "Reconcile timestamped scoring decisions, device state, suppression, provider acceptance and final availability per listing; monitor subsequent dispatch rather than treating historical skips as a present outage.",
+        "recommended_action": "Reconcile the historical event trail and monitor new dispatches; do not renew the active device solely because of old skips.",
+        "regression_test": "Replay an eligible listing through a device skip and later accepted dispatch, a price-driven ineligible rescore, and a separate unavailable cancellation; retain timestamps and avoid duplicate sends.",
+        "revision": 4,
+        "significance": "routine",
+        "status": "developing",
+        "title": "Historical eligible alerts were skipped, while current dispatch has recovered"
+      },
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "407427604060 carries an activation-lock warning and was eligible only for review.",
+          "WiFi-only wording alone does not establish an account lock or blacklist."
+        ],
+        "evidence": "The seller of 307330534193 explicitly says the phone remains associated with its previous owner's Apple account, cannot be activated or accessed normally, and is sold for salvage. Its scoring trace nevertheless records only iCloud unverified and marks it eligible as profitable with $116.68 expected profit from ordinary handset resale. It is currently active but ineligible because it is too old; its delivery evidence records unsubscribed-device skips, not a send. This is a stronger consequence than the previously reported missing connectivity context. Separately, ended 377724642337 expressly says Spectrum-only and network locked, while its trace says carrier unknown and uses a $582 storage-specific resale midpoint.",
+        "finding_key": "esn_carrier_and_activation_context",
+        "human_title": "An inaccessible phone was valued like a usable handset",
+        "id": "32655b48ce7e46b182b202cd436ea2f0",
+        "kind": "false_positive",
+        "listing_ids": [
+          "v1|307330534193|0",
+          "v1|377724642337|0",
+          "v1|407427604060|0"
+        ],
+        "material_change": true,
+        "notification_reason": "A seller-described inaccessible handset received an eligible profitable assessment using ordinary resale assumptions.",
+        "practical_impact": "A projected margin can look compelling even when the seller says the phone cannot be activated for normal use.",
+        "prior_report": null,
+        "recommendation": "Recognize seller-reported account association and inability to activate as explicit unresolved restrictions, and make ordinary handset resale conditional on their verification. Preserve carrier-specific context separately.",
+        "recommended_action": "Treat the account restriction as unresolved and verify removal and resale eligibility before relying on the estimate.",
+        "regression_test": "Replay previous-owner account association with inability to activate, explicit activation lock, seller-reported account removal, carrier-only restriction, and a clean verified handset; assert distinct restriction states and no unsupported ordinary-resale conclusion.",
+        "revision": 3,
+        "significance": "notable",
+        "status": "developing",
+        "title": "Seller-reported account association did not prevent an ordinary resale projection"
+      },
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "The current 17e and 16e examples remain unknown rather than receiving fabricated model-specific prices.",
+          "A changed title alone does not prove a parser or storage error."
+        ],
+        "evidence": "The current title for 227657785245 says iPhone 17e and its model is unknown; an earlier trace for the same ID records an iPhone 17 title and model, so the evidence shows a snapshot difference but does not establish its cause. Current 237242573713 and 840212646065 say iPhone 16e but have unknown models and no resale. Previously reported 267870151709 parses spaced 16 e as iPhone 16 and uses a $530 midpoint, although profit is unavailable. None establishes a profitable miss.",
+        "finding_key": "model_storage_coverage_and_mismatch",
+        "human_title": "Some model names do not match reliable prices",
+        "id": "732116392bdc4d5181738c39015135d4",
+        "kind": "data_quality",
+        "listing_ids": [
+          "v1|227657785245|0",
+          "v1|237242573713|0",
+          "v1|840212646065|0",
+          "v1|267870151709|0"
+        ],
+        "material_change": false,
+        "notification_reason": null,
+        "practical_impact": "A handset may remain unpriced or be compared with a different model.",
+        "prior_report": "2026-11-29-162024.md",
+        "recommendation": "Preserve timestamped source identity, distinguish suffix models from base models and expose unsupported pricing rather than silently substituting a related model.",
+        "recommended_action": "Confirm the exact model and obtain matching resale and parts evidence.",
+        "regression_test": "Replay 16e, spaced 16 e, 17e and base-model variants, plus a title change across snapshots; assert distinct identities, provenance and no unsupported valuation.",
+        "revision": 4,
+        "significance": "routine",
+        "status": "developing",
+        "title": "Model identity changes across snapshots and unsupported models remain unpriced"
+      },
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "840212656242 explicitly marks the missing repair price and unavailable profit.",
+          "A guide average is not itself proof that the underlying sale sample is zero."
+        ],
+        "evidence": "Active 840212790921 has a $80.66 conservative estimate but a manual reason saying conservative profit is negative. Its title says cracked screen while its description says the screen is excellent and the rear camera is cloudy; the eligible-at-scoring trace prices a screen without recording this conflict. Active 840212808494 has a $27.06 conservative estimate but the same negative-floor reason, and its $454 resale midpoint is a nearest-model proxy. Trace-only 407427675709 has high decision confidence despite omitted battery and charging-port faults. Storage guides disclose sample_size zero even when their notes describe guide averages.",
+        "finding_key": "pricing_confidence_and_stale_reasons",
+        "human_title": "Some estimates and explanations disagree",
+        "id": "7a28250d549c4272bc13ed1e4a49b396",
+        "kind": "pricing",
+        "listing_ids": [
+          "v1|840212790921|0",
+          "v1|840212808494|0",
+          "v1|407427675709|0",
+          "v1|840212656242|0"
+        ],
+        "material_change": false,
+        "notification_reason": null,
+        "practical_impact": "A confidence label or stale warning can obscure an unresolved condition or an uncertain price source.",
+        "prior_report": "2026-12-03-220121.md",
+        "recommendation": "Bind reasons to their valuation snapshot, expose conflicting seller claims and separate source confidence from repair completeness.",
+        "recommended_action": "Verify the actual damage, repair scope and comparable resale evidence before using the displayed margin.",
+        "regression_test": "Reprice a listing after its floor changes; replay a conflicting title and description and an omitted disclosed repair; assert current reasons, conflict visibility and incomplete scope.",
+        "revision": 4,
+        "significance": "routine",
+        "status": "developing",
+        "title": "Valuation explanations and source confidence can mislead"
+      },
+      {
+        "confidence": "high",
+        "counterexamples": [
+          "Targeted searches report eligible results despite zero attributed new discoveries.",
+          "Broad search includes accessories and incomplete listings."
+        ],
+        "evidence": "The supplied summary attributes 405 new items and 44 eligible counts to iPhone broken, versus 33 and 13 to cracked screen. Back-glass and bad-battery searches each returned 3,600 results across 144 executions with no attributed new items, while recording one and two eligible counts respectively. The broad query also returns service tool 128246885500. The prior summary attributed 403 broad-query new items; the difference does not establish a market trend. Query counts may overlap and are not unique incremental yield.",
+        "finding_key": "search_attribution_and_coverage",
+        "human_title": "Broad searches find most attributed listings",
+        "id": "8b59d720b5654f6699f3346b712e2683",
+        "kind": "search",
+        "listing_ids": [
+          "v1|128246885500|0",
+          "v1|128246342905|0",
+          "v1|840212827600|0"
+        ],
+        "material_change": false,
+        "notification_reason": null,
+        "practical_impact": "The available figures cannot show whether narrow searches add unique opportunities.",
+        "prior_report": null,
+        "recommendation": "Measure first discovery, cross-query overlap, pagination and detail-fetch outcomes before changing query coverage, using independently labeled samples.",
+        "recommended_action": "Measure overlap and missed-result coverage before changing search terms.",
+        "regression_test": "Return one handset through multiple queries and pages, a unique battery listing and a repair tool; assert deduplicated first discovery and separate eligibility from delivery.",
+        "revision": 3,
+        "significance": "routine",
+        "status": "developing",
+        "title": "Broad search leads attributed discovery, but incremental coverage is unresolved"
+      },
+      {
+        "confidence": "high",
+        "evidence": "Current 336938953514 describes a complete salvage device with good screen glass and limited tests, but no motherboard fault; enrichment changed it from missing data to a motherboard hard reject and assigned a screen issue and $77.55 parts estimate. Its $133.98 expected profit is speculative because the actual defects and lock status are unknown. Historical 336934723097 shows a similar salvage-title rejection without supplied description evidence. Trace-only 920245977209 is a motherboard component and is a useful counterexample requiring exclusion.",
+        "finding_key": "salvage_template_false_motherboard_and_screen",
+        "id": "89f6648194484f789bd031e723803f14",
+        "kind": "false_positive",
+        "listing_ids": [
+          "v1|336938953514|0",
+          "v1|336934723097|0",
+          "v1|920245977209|0"
+        ],
+        "prior_report": "2026-11-25-193018.md",
+        "recommendation": "Attribute each board and display finding to a supporting source span; route generic salvage and uncertain functionality to review without assuming a repairable device.",
+        "regression_test": "Replay good-glass salvage, explicitly cracked glass, explicit board fault and board-only listings; require supported defect spans while retaining genuine component and hard-risk blocks.",
+        "revision": 2,
+        "status": "developing",
+        "title": "Salvage enrichment again assigns unsupported board and screen faults"
+      },
+      {
+        "confidence": "high",
+        "evidence": "The seller of 801032348947 says the logic board is good and the phone boots and charges, yet the record has HARD_RISK_LOGIC_BOARD. This does not establish a safe purchase: its shattered housing, damaged display, degraded battery, untested cameras and Face ID, and incomplete parts estimate remain serious unresolved concerns. It is currently too old.",
+        "finding_key": "board_mention_without_fault",
+        "id": "db0b06ff9fd4434bad23305a0108aed7",
+        "kind": "false_positive",
+        "listing_ids": [
+          "v1|801032348947|0"
+        ],
+        "prior_report": null,
+        "recommendation": "Distinguish positive board-condition claims, board-only products and explicit board faults, preserving unverified seller claims and other repair risks.",
+        "regression_test": "Replay good logic board, faulty logic board, untested board and board-only listings; require the appropriate seller-reported, uncertain, hard-risk or component state.",
+        "revision": 1,
+        "status": "new",
+        "title": "A seller-reported good logic board triggers a hard board risk"
+      },
+      {
+        "confidence": "high",
+        "evidence": "227658149191 says Not Unlocked but is marked unlocked. 168921625241 says it cannot turn on most of the time and reports restore error 9, yet has powers_on and an activation-lock warning despite the seller saying no iCloud lock. 287794126322 says working condition is unknown and functions untested, while its trace says fully_functional and its record says powers_on. 377725727579 reports iCloud lock off but receives activation_lock_reported; its obfuscated blacklist disclosure is nevertheless correctly blocked.",
+        "finding_key": "negation_and_functionality_signals",
+        "id": "ce00348cc2eb416cbb1a5db57dc3c0e2",
+        "kind": "terminology",
+        "listing_ids": [
+          "v1|227658149191|0",
+          "v1|168921625241|0",
+          "v1|287794126322|0",
+          "v1|377725727579|0"
+        ],
+        "prior_report": null,
+        "recommendation": "Use negation- and context-aware extraction with separate seller-reported, contradictory, and unverified states. Retain the explicit blacklist block and the serious intermittent-power uncertainty.",
+        "regression_test": "Test Not Unlocked, no iCloud lock, cannot turn on most of the time, and may not be fully functional against affirmative and genuinely locked or nonworking controls.",
+        "revision": 1,
+        "status": "new",
+        "title": "Negation produces misleading unlock and power signals"
+      }
+    ],
+    "generated_at": "2026-12-12T05:06:12.327279+00:00",
+    "incomplete": true,
+    "limitations": [
+      "The 120 selected records comprise 80 current and 40 archive records; 2,537 changed records were deferred. This priority sample is not representative and supports no population miss rate.",
+      "Descriptions are missing for 108 selected records. Individual long strings are excerpted, and only 134 of 529 trace rows are supplied; trace_audit summarizes the unfiltered population.",
+      "The operational window is December 11–12 UTC and is bounded by the latest 500 background/manual cycle records. Current records can postdate that window; archive snapshots are historical and do not establish present availability.",
+      "No verified purchase, repair invoice, resale proceeds, actual profit, or outcome-linked feedback is supplied. Asking prices, modeled margins and ended or unavailable listings do not establish a transaction or realized profit.",
+      "The hypothesis that all high-estimate rejects are false negatives is unsupported: 147724634992 explicitly reports water damage, 307330465537 reports no power, and 860225153507 reports a bent frame.",
+      "The prior salvage-template and good-board false-positive findings lack a new adjudicable matching example in this selection; they remain unresolved, as does the prior negation finding. No positive evidence supports closing them.",
+      "Search overlap, complete delivery chronology, phone-display confirmation and verified contemporaneous price comparisons are unavailable; neither a delivery rate nor market-price drift can be established."
+    ],
+    "notification_status": {
+      "active_push_devices": 1,
+      "provider_acceptance_is_phone_display_proof": false
+    },
+    "operations": {
+      "alerts_attempted": 1,
+      "alerts_sent": 3,
+      "background_cycles": 144,
+      "classification_counts": {
+        "avoid": 140,
+        "good": 22,
+        "needs_data": 313,
+        "profitable": 28,
+        "review": 16,
+        "watch": 10
+      },
+      "cycle_outcomes": {
+        "completed": 144
+      },
+      "limitations": [
+        "Scoring operations include rescoring; classification counts are not unique listing counts.",
+        "The latest 500 background/manual cycle records bound this summary; missing time coverage must be disclosed."
+      ],
+      "new_listings": 481,
+      "notification_outcomes": [
+        {
+          "count": 748,
+          "failure_category": "push_device_not_subscribed",
+          "status": "skipped"
+        },
+        {
+          "count": 9,
+          "failure_category": "cancelled_unavailable",
+          "status": "cancelled_unavailable"
+        },
+        {
+          "count": 3,
+          "failure_category": "",
+          "status": "sent"
+        }
+      ],
+      "period_end": "2026-12-12T05:06:12.327279+00:00",
+      "period_start": "2026-12-11T05:06:12.327279+00:00",
+      "scoring_operations": 529
+    },
+    "opportunities": [
+      {
+        "alert_decision": {
+          "blocking_reasons": [],
+          "confidence": "medium",
+          "conservative_profit": 136.48,
+          "eligible": true,
+          "expected_profit": 180.38,
+          "expected_roi": 0.7516,
+          "soft_warnings": [
+            "CARRIER_UNKNOWN",
+            "PARTS_PRICE_ESTIMATED",
+            "SOFT_RISK_FOR_PARTS",
+            "ICLOUD_STATUS_SELLER_REPORTED"
+          ],
+          "surfaced_reasons": [
+            "EXPECTED_PROFIT_MEETS_PROFITABLE_MINIMUM",
+            "PLAUSIBLY_REPAIRABLE_WHOLE_PHONE"
+          ],
+          "tier": "PROFITABLE",
+          "upside_profit": 224.28
+        },
+        "alert_tier": "PROFITABLE",
+        "availability_status": "active",
+        "estimated_parts_cost": 50,
+        "estimated_parts_cost_available": true,
+        "estimated_profit": 180.38,
+        "estimated_profit_available": true,
+        "image_url": "https://i.ebayimg.com/images/g/UssAAeSwksxrHMFg/s-l225.jpg",
+        "item_id": "v1|860226228187|0",
+        "item_url": "https://www.ebay.com/itm/860226228187?_skw=iPhone+broken&hash=itemc8497a8fdb:g:UssAAeSwksxrHMFg",
+        "manual_review_needed": true,
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Low-confidence pricing needs stronger profit; Profit depends on mint resale; Parts estimate not verified; Low-confidence pricing; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap; Best Offer available",
+        "model": "iPhone 14 Pro Max",
+        "parts_pricing_label": "Parts estimate not verified",
+        "parts_pricing_status": "verified_screenshot_low_confidence",
+        "price": 190,
+        "profit_high": 224.28,
+        "profit_low": 136.48,
+        "profit_mid": 180.38,
+        "resale_confidence": "medium",
+        "resale_value": 472,
+        "score": 89,
+        "shipping": 0,
+        "status": "alerted",
+        "storage_capacity": "256GB",
+        "title": "Apple iPhone 14 Pro Max 256GB Black iOS Cracked Screen/Back 75-79% (A2651)",
+        "total_cost": 190
+      },
+      {
+        "alert_decision": {
+          "blocking_reasons": [],
+          "confidence": "medium",
+          "conservative_profit": 36.95,
+          "eligible": true,
+          "expected_profit": 91.13,
+          "expected_roi": 0.2109,
+          "soft_warnings": [
+            "CARRIER_UNKNOWN",
+            "PARTS_PRICE_ESTIMATED",
+            "SOFT_RISK_FOR_PARTS",
+            "ICLOUD_UNVERIFIED"
+          ],
+          "surfaced_reasons": [
+            "EXPECTED_PROFIT_MEETS_PROFITABLE_MINIMUM",
+            "PLAUSIBLY_REPAIRABLE_WHOLE_PHONE"
+          ],
+          "tier": "PROFITABLE",
+          "upside_profit": 139.3
+        },
+        "alert_tier": "PROFITABLE",
+        "availability_status": "active",
+        "estimated_parts_cost": 32,
+        "estimated_parts_cost_available": true,
+        "estimated_profit": 91.13,
+        "estimated_profit_available": true,
+        "image_url": "https://i.ebayimg.com/images/g/Qg8AAeSwN~FrHIdf/s-l225.jpg",
+        "item_id": "v1|287794064146|0",
+        "item_url": "https://www.ebay.com/itm/287794064146?_skw=iPhone+broken&hash=item4301dceb12:g:Qg8AAeSwN~FrHIdf",
+        "manual_review_needed": true,
+        "manual_review_reason": "Expected profit below threshold; Parts estimate not verified; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap; Best Offer available",
+        "model": "iPhone 15 Pro Max",
+        "parts_pricing_label": "Parts estimate not verified",
+        "parts_pricing_status": "estimated",
+        "price": 400,
+        "profit_high": 139.3,
+        "profit_low": 36.95,
+        "profit_mid": 91.13,
+        "resale_confidence": "medium",
+        "resale_value": 582,
+        "score": 93,
+        "shipping": 0,
+        "status": "alerted",
+        "storage_capacity": "256GB",
+        "title": "Apple iPhone 15 Pro Max 256GB Black (Cracked Back)",
+        "total_cost": 400
+      },
+      {
+        "alert_decision": {
+          "blocking_reasons": [],
+          "confidence": "high",
+          "conservative_profit": 1.7,
+          "eligible": true,
+          "expected_profit": 71.75,
+          "expected_roi": 0.1191,
+          "soft_warnings": [
+            "SOFT_RISK_FOR_PARTS",
+            "ICLOUD_UNVERIFIED"
+          ],
+          "surfaced_reasons": [
+            "POSITIVE_EXPECTED_OR_UPSIDE_PROFIT",
+            "MANUAL_VERIFICATION_CAN_RESOLVE_SOFT_UNCERTAINTY"
+          ],
+          "tier": "REVIEW",
+          "upside_profit": 141.8
+        },
+        "alert_tier": "REVIEW",
+        "availability_status": "active",
+        "estimated_parts_cost": 122.3,
+        "estimated_parts_cost_available": true,
+        "estimated_profit": 71.75,
+        "estimated_profit_available": true,
+        "image_url": "https://i.ebayimg.com/images/g/5HAAAeSwb1trHK9C/s-l225.jpg",
+        "item_id": "v1|820469319026|0",
+        "item_url": "https://www.ebay.com/itm/820469319026?_skw=iPhone+broken&hash=itembf07c84572:g:5HAAAeSwb1trHK9C",
+        "manual_review_needed": true,
+        "manual_review_reason": "Expected profit below threshold; Best Offer available",
+        "model": "iPhone 16 Pro Max",
+        "parts_pricing_label": "Verified parts",
+        "parts_pricing_status": "verified_screenshot",
+        "price": 480,
+        "profit_high": 141.8,
+        "profit_low": 1.7,
+        "profit_mid": 71.75,
+        "resale_confidence": "medium",
+        "resale_value": 750,
+        "score": 76,
+        "shipping": 0,
+        "status": "risky",
+        "storage_capacity": "256GB",
+        "title": "Apple iPhone 16 Pro Max 256GB Desert Titanium - Cracked Screen-Unlocked",
+        "total_cost": 480
+      }
+    ],
+    "proposed_improvements": [
+      "Prioritize a source-span replay for account restrictions and unpriced disclosed defects, retaining seller-reported and contradictory states.",
+      "Audit seller damage terminology, exact model identity and accessory boundaries with controls before proposing scoring changes.",
+      "Reconcile alert decisions and provider events by listing, device and timestamp, and measure search overlap with first-discovery attribution.",
+      "Collect authorized outcome-linked repair and resale evidence for a stratified calibration study."
+    ],
+    "search_assessment": "All six configured queries ran in the supplied operational period. Broad broken-phone search leads attributed discovery, while targeted back-glass and battery searches report eligible results despite no attributed new items. Query overlap, ordering and pagination are not resolved, and broad results include tools and lots. The selected sample and omitted traces cannot establish search recall, unique incremental yield or a market trend.",
+    "timezone": "America/New_York"
+  }
+}

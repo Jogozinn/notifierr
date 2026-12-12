@@ -776,3 +776,57 @@ def test_current_health_context_distinguishes_recovery_from_historical_skips(run
     assert context["last_push_provider_acceptance_at"]
     assert "encrypted-endpoint" not in json.dumps(context)
     assert context["provider_acceptance_is_phone_display_proof"] is False
+
+
+def test_daily_notification_leads_with_the_shared_practical_conclusion():
+    from backend.intelligence_presentation import report_notice
+
+    content = {
+        "incomplete": True,
+        "briefing": {
+            "headline": "Hidden repair costs need checking",
+            "summary": "A charging-port fault is missing from an attractive repair estimate. Verify the complete repair before buying.",
+            "notification": "Provider acceptance resumed; technical health caveats follow.",
+        },
+    }
+    notice = report_notice(content, "today", "Report")
+    assert "charging-port" in notice["body"]
+    assert "Provider acceptance" not in notice["body"]
+    assert notice["url"] == "/?report=today"
+
+
+def test_daily_notable_change_survives_a_later_routine_recurrence(runtime, monkeypatch):
+    r, user = runtime
+    supplied = snapshot()
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: supplied)
+    monkeypatch.setattr(r, "_decorate_dashboard_items", lambda *_: [])
+    for key, significance in [
+        ("material-change", "notable"),
+        ("routine-followup", "routine"),
+    ]:
+        supplied["records"][0]["content_hash"] = key
+        started = intel.start_run(r, user, key, "supported-model")
+        review = result()
+        review["input_digest"] = intel.review_digest(supplied)
+        review["findings"][0].update(
+            significance=significance,
+            material_change=significance == "notable",
+            practical_impact="An omitted repair threatens the margin.",
+        )
+        intel.finish_run(
+            r, user, started["run_id"], started["lease_token"], result=review
+        )
+    key = intel.generate_report(r, user, force=True)
+    content = json.loads(
+        intel.rows(
+            r.storage,
+            "SELECT content_json FROM intelligence_reports WHERE id=?",
+            (key,),
+        )[0]["content_json"]
+    )
+    assert len(content["daily_discoveries"]) == 1
+    assert content["daily_discoveries"][0]["significance"] == "notable"
+    assert (
+        content["daily_discoveries"][0]["brief"]["impact"]
+        == "An omitted repair threatens the margin."
+    )

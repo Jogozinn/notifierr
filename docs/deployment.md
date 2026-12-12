@@ -94,3 +94,5 @@ Set `AUDIT_DATABASE_URL` in the Windows user environment to that role's URL. Run
 ## Autonomous intelligence release
 
 The existing hosted scan job also generates due daily reports and retries durable notifications. The independent authenticated Windows Codex runner performs six-hour reviews without a paid API. See [operations and verified release checkpoint](autonomous-intelligence.md) for the additive migration, scoped credential, supported model, schedule, recovery, real production validation and operating limits. See [the first actual intelligence report](intelligence-report-2026-12-11.md) for evidence and reviewable regression proposals.
+
+The focused [intelligence presentation checkpoint](intelligence-presentation-2026-12-12.md) documents the four views, shared human/technical schema, older-report compatibility and separation of report generation from scheduled notification delivery. No additional database migration or paid service is required.

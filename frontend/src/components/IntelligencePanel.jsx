@@ -120,17 +120,17 @@ function Briefing({ report, selected, navigate }) {
     <dl className="intelligence-stats">
       <div><dt>Scan cycles</dt><dd>{report.operations?.background_cycles ?? "—"}</dd></div>
       <div><dt>New listings</dt><dd>{report.operations?.new_listings ?? "—"}</dd></div>
-      <div><dt>Alerts sent</dt><dd>{report.operations?.alerts_sent ?? "—"}</dd></div>
+      <div><dt>Alert dispatches</dt><dd>{report.operations?.alerts_sent ?? "—"}</dd></div>
     </dl>
-    <p className="intelligence-muted">Activity during the report’s 24-hour window. {report.notification_status?.active_push_devices ?? "Unknown"} enrolled push devices at generation.</p>
+    <p className="intelligence-muted">Last 24 hours · Push devices: {report.notification_status?.active_push_devices ?? "unknown"}</p>
     {brief.attention?.length ? <section className="intelligence-attention"><h4>Needs your attention</h4><ul>{brief.attention.map((text, i) => <li key={i}>{text}</li>)}</ul></section> : null}
     <h4>Listings worth checking</h4>
-    <p className="intelligence-muted">Estimates at {timeLabel(report.generated_at)}. Check current availability and repair scope; upside is speculative.</p>
+    <p className="intelligence-muted">Report-time estimates. Verify availability and repairs; upside is speculative.</p>
     {opportunities.length ? <><ItemTable items={opportunities.slice(0, 1)} readOnly />{opportunities.length > 1 ? <details><summary>{opportunities.length - 1} more listings to check</summary><ItemTable items={opportunities.slice(1)} readOnly /></details> : null}</> : <p>No qualifying available listings were found in this report’s bounded sample.</p>}
     <h4>What changed</h4>
     {discoveries.length ? discoveries.map(f => {
       const briefFinding = discoveryBrief(f);
-      return <article className="intelligence-discovery-brief" key={f.id || f.finding_key}><h5>{briefFinding.title}</h5><p>{briefFinding.impact}</p><p><strong>Action:</strong> {briefFinding.action}</p><button onClick={() => navigate({ discovery: f.id })}>Evidence and history</button></article>;
+      return <article className="intelligence-discovery-brief" key={f.id || f.finding_key}><h5>{briefFinding.title}</h5><p>{briefFinding.impact}</p><details><summary>Action and evidence</summary><p>{briefFinding.action}</p><button onClick={() => navigate({ discovery: f.id })}>Open discovery</button></details></article>;
     }) : <p>{brief.legacy_excerpt ? "This earlier report has no change-only briefing. Its full findings are in Technical." : "No significant new or developing findings since the previous report."}</p>}
     {brief.market_observation ? <><h4>Market observation</h4><p>{brief.market_observation}</p></> : null}
     <p className="intelligence-uncertainty">{report.incomplete ? "Partial review. " : ""}{brief.uncertainty}</p>
