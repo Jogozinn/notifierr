@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import IntelligencePanel from "./components/IntelligencePanel.jsx";
 import {
   addIgnoredKeyword,
   clearStoredToken,
@@ -994,6 +995,7 @@ export default function App() {
       />
 
       {countsError ? <p className="counts-error" role="status">Counts could not refresh: {countsError}</p> : null}
+      <IntelligencePanel />
 
       {previewMode ? <section className="content-header compact-header actionable-heading">
         <div><h2>Actionable opportunities</h2><p>{items.length ? `${items.length} recent opportunities` : "Your first actionable phones will appear here"}</p></div>

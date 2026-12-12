@@ -20,6 +20,9 @@ frontend/dist/
 logs/
 audit/cloud/
 audit/cloud-audit-state.json
+audit/intelligence/
+output/playwright/
+.wrangler/
 backend/data/injuredgadgets_html/
 *.bak
 *.backup

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from backend.research_identity import bundle_hash
 
 
 def _load_state(path: Path) -> dict[str, Any]:
@@ -76,6 +77,9 @@ def run(*, api_url: str, token: str, state_path: Path, output_dir: Path, interes
             )
             bundle_response.raise_for_status()
             summary = _validate_bundle(bundle_response.content)
+            semantic_hash = bundle_hash(bundle_response.content)
+            if target.exists() and bundle_hash(target.read_bytes()) == semantic_hash:
+                continue
             temporary = target.with_suffix(target.suffix + ".tmp")
             temporary.write_bytes(bundle_response.content)
             temporary.replace(target)
@@ -85,6 +89,7 @@ def run(*, api_url: str, token: str, state_path: Path, output_dir: Path, interes
                 "records": int(summary.get("records") or 0),
                 "interesting_records": int(summary.get("interesting_records") or 0),
                 "bytes": len(bundle_response.content),
+                "content_hash": semantic_hash,
             })
             state["last_day"] = max(str(state.get("last_day") or ""), day)
         # Advance only after every changed bundle in this index response was written.

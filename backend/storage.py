@@ -688,6 +688,16 @@ ACCOUNT_STATUSES = {"active", "disabled", "invited"}
 ALLOWED_BILLING_STATUSES = {"", "trial", "active", "past_due", "manual", "comped"}
 
 
+from sqlalchemy.dialects.sqlite import dialect as _sqlite_dialect
+from sqlalchemy.schema import CreateTable as _CreateTable
+from .db_models import intelligence_tables as _intelligence_tables
+
+SCHEMA += "\n" + "\n".join(
+    str(_CreateTable(table, if_not_exists=True).compile(dialect=_sqlite_dialect())) + ";"
+    for table in _intelligence_tables
+)
+
+
 class Storage:
     def __init__(self, path: Path, *, initialize: bool = True, read_only: bool = False):
         self.path = path

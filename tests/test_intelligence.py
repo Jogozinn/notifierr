@@ -1,0 +1,437 @@
+from __future__ import annotations
+
+import asyncio
+import gzip
+import json
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import intelligence as intel
+from backend import main
+from backend.auth import hash_password
+from backend.config import Settings
+from backend.polling import observe_cron_execution
+from backend.research_identity import bundle_hash, evidence_hash
+from backend.storage import Storage
+
+
+@pytest.fixture
+def runtime(monkeypatch, tmp_path):
+    storage = Storage(tmp_path / "intelligence.sqlite3")
+    user = storage.create_user(
+        email="analyst@example.test",
+        password_hash=hash_password("test-password"),
+        role="admin",
+        baseline_keywords=[],
+    )
+    monkeypatch.setattr(main, "storage", storage)
+    monkeypatch.setattr(
+        main,
+        "settings",
+        Settings(
+            auth_required=True,
+            auth_secret_key="test-secret-that-is-long-enough-for-signing",
+        ),
+    )
+    main._polling_status_cache.clear()
+    return main, user
+
+
+def snapshot():
+    return {
+        "records": [
+            {
+                "record_key": "current:item-1",
+                "item_id": "item-1",
+                "content_hash": "h1",
+                "evidence": {"title": "Phone with cracked screen"},
+            }
+        ],
+        "decision_traces_last_24h": [],
+        "previous_findings": [],
+        "coverage": {"selected_records": 1},
+    }
+
+
+def result():
+    return {
+        "daily_conclusion": "The cracked-screen handset merits a targeted review of missing screen-cost evidence; positive estimates alone do not establish a missed purchase.",
+        "findings": [
+            {
+                "finding_key": "screen-price-gap",
+                "title": "Missing screen-price evidence",
+                "kind": "pricing",
+                "status": "open",
+                "confidence": "medium",
+                "listing_ids": ["item-1"],
+                "evidence": "The listing names a cracked screen but its specific parts cost remains unavailable.",
+                "recommendation": "Validate a model-specific screen cost before changing eligibility.",
+                "regression_test": "Replay the missing-cost handset and a known accessory negative control.",
+            }
+        ],
+        "limitations": ["No realized purchase or resale outcomes."],
+        "proposed_improvements": ["Validate screen-price coverage."],
+        "alert_investigation": "This example is insufficient-data, not proof of a qualifying undelivered alert.",
+        "search_assessment": "This sample cannot establish population-wide search coverage or yield.",
+    }
+
+
+def test_semantic_bundle_hash_ignores_generation_compression_and_retention_times():
+    def bundle(generated, price=10):
+        rows = [
+            {"type": "summary", "schema": 1, "generated_at": generated},
+            {
+                "type": "evidence",
+                "item_id": "a",
+                "updated_at": generated,
+                "evidence": {"price": price, "archived_at": generated},
+            },
+        ]
+        return gzip.compress("\n".join(json.dumps(r) for r in rows).encode())
+
+    assert bundle_hash(bundle("old")) == bundle_hash(bundle("new"))
+    assert bundle_hash(bundle("old")) != bundle_hash(bundle("new", price=11))
+    assert evidence_hash({"feedback": "good"}) != evidence_hash({"feedback": "bad"})
+
+
+def test_run_lease_completion_cursor_and_finding_history(runtime, monkeypatch):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    first = intel.start_run(r, user, "first", "supported-model")
+    assert intel.start_run(r, user, "competing", "supported-model")["busy"]
+    with pytest.raises(ValueError, match="no longer owned"):
+        intel.finish_run(r, user, first["run_id"], "wrong-token", result=result())
+    intel.finish_run(r, user, first["run_id"], first["lease_token"], result=result())
+    assert len(intel.rows(r.storage, "SELECT * FROM intelligence_evidence")) == 1
+    assert intel.finding_rows(r.storage, user["id"])[0]["revision"] == 1
+    assert intel.start_run(r, user, "first", "supported-model")["already_exists"]
+    second = intel.start_run(r, user, "second", "supported-model")
+    intel.finish_run(r, user, second["run_id"], second["lease_token"], result=result())
+    assert len(intel.rows(r.storage, "SELECT * FROM intelligence_finding_events")) == 1
+    changed = snapshot()
+    changed["records"][0]["content_hash"] = "h2"
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: changed)
+    third = intel.start_run(r, user, "third", "supported-model")
+    intel.finish_run(r, user, third["run_id"], third["lease_token"], result=result())
+    finding = intel.finding_rows(r.storage, user["id"])[0]
+    assert finding["status"] == "developing" and finding["revision"] == 2
+
+
+def test_failed_review_keeps_evidence_pending_and_next_execution_runs(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "failure", "supported-model")
+    intel.finish_run(r, user, run["run_id"], run["lease_token"], error="ProviderError")
+    assert intel.rows(r.storage, "SELECT * FROM intelligence_evidence") == []
+    assert "run_id" in intel.start_run(r, user, "recovery", "supported-model")
+
+
+def test_unrecognized_listing_does_not_commit_review_or_cursor(runtime, monkeypatch):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "unknown-listing", "supported-model")
+    bad = result()
+    bad["findings"][0]["listing_ids"] = ["invented"]
+    with pytest.raises(ValueError, match="outside"):
+        intel.finish_run(r, user, run["run_id"], run["lease_token"], result=bad)
+    assert intel.rows(r.storage, "SELECT * FROM intelligence_findings") == []
+    assert intel.rows(r.storage, "SELECT * FROM intelligence_evidence") == []
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        ("2026-03-09T11:59:00+00:00", "2026-03-09T12:00:00+00:00"),
+        ("2026-11-02T12:59:00+00:00", "2026-11-02T13:00:00+00:00"),
+    ],
+)
+def test_daily_eastern_schedule_and_zero_opportunity_notice(
+    runtime, monkeypatch, before, after
+):
+    r, user = runtime
+    monkeypatch.setattr(r, "_decorate_dashboard_items", lambda *_: [])
+    assert intel.generate_report(r, user, now=datetime.fromisoformat(before)) is None
+    report_id = intel.generate_report(r, user, now=datetime.fromisoformat(after))
+    assert report_id == intel.generate_report(
+        r, user, now=datetime.fromisoformat(after)
+    )
+    stored = intel.rows(r.storage, "SELECT * FROM intelligence_reports")
+    assert len(stored) == 1
+    assert json.loads(stored[0]["content_json"])["incomplete"]
+    notices = intel.rows(r.storage, "SELECT * FROM intelligence_notices")
+    assert len(notices) == 1 and notices[0]["channel"] == "in_app"
+
+
+def test_scheduled_job_health_uses_background_history_and_becomes_stale():
+    now = datetime(2026, 12, 11, 20, tzinfo=timezone.utc)
+    cycle = {
+        "started_at": (now - timedelta(minutes=5)).isoformat(),
+        "finished_at": (now - timedelta(minutes=4)).isoformat(),
+        "background_poll_seconds": 600,
+        "status": "completed",
+        "worker_id": "remote-cron",
+    }
+    payload = {"effective_interval_seconds": 600, "state": "disabled", "enabled": False}
+    current = observe_cron_execution(payload, cycle, cycle, user_enabled=True, now=now)
+    assert current["state"] == "running" and current["enabled"]
+    assert current["last_success_overdue_after_seconds"] == 1260
+    assert (
+        observe_cron_execution(
+            payload, cycle, cycle, user_enabled=True, now=now + timedelta(hours=1)
+        )["state"]
+        == "stopped"
+    )
+    assert (
+        observe_cron_execution(payload, cycle, cycle, user_enabled=False, now=now)[
+            "state"
+        ]
+        == "disabled"
+    )
+
+
+def test_scoped_credentials_cannot_change_settings_or_read_another_user(runtime):
+    r, user = runtime
+    client = TestClient(r.app)
+    login = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    )
+    owner_headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+    token = client.post("/intelligence/credentials", headers=owner_headers).json()[
+        "token"
+    ]
+    headers = {"X-Notifierr-Intelligence-Token": token}
+    assert client.get("/intelligence/status", headers=headers).status_code == 200
+    assert client.get("/settings", headers=headers).status_code == 401
+    assert client.get("/intelligence/findings").status_code == 401
+    other = r.storage.create_user(
+        email="other@example.test", password_hash="unused", baseline_keywords=[]
+    )
+    intel.write(
+        r.storage,
+        "INSERT INTO intelligence_reports (id,user_id,report_day,title,content_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
+        ("private", other["id"], "2026-12-11", "private", "{}", "now", "now"),
+    )
+    assert client.get("/intelligence/reports", headers=headers).json()["reports"] == []
+    client.delete("/intelligence/credentials", headers=owner_headers)
+    assert client.get("/intelligence/status", headers=headers).status_code == 401
+
+
+def test_outbox_claims_are_durable_and_channels_retry_independently(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    now = datetime(2026, 12, 11, 20, tzinfo=timezone.utc)
+    for channel in ("push:1", "push:2"):
+        intel.write(
+            r.storage,
+            "INSERT INTO intelligence_notices (id,user_id,event_key,channel,status,payload_json,next_attempt_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (
+                channel,
+                user["id"],
+                "daily:test",
+                channel,
+                "pending",
+                json.dumps({"title": "Daily", "body": "Report", "tier": "DAILY"}),
+                now.isoformat(),
+                now.isoformat(),
+                now.isoformat(),
+            ),
+        )
+    calls = []
+
+    def send(*args, **kwargs):
+        device = kwargs["subscription_ids"][0]
+        calls.append(device)
+        return SimpleNamespace(sent=device == 1, disabled=0, selected=1)
+
+    monkeypatch.setattr("backend.push.send_push_to_user", send)
+
+    async def concurrent():
+        await asyncio.gather(
+            intel.dispatch_notices(r, now), intel.dispatch_notices(r, now)
+        )
+
+    asyncio.run(concurrent())
+    assert sorted(calls) == [1, 2]
+    statuses = {
+        n["channel"]: n["status"]
+        for n in intel.rows(r.storage, "SELECT * FROM intelligence_notices")
+    }
+    assert statuses == {"push:1": "accepted", "push:2": "retry"}
+    asyncio.run(intel.dispatch_notices(r, now + timedelta(hours=1)))
+    assert calls.count(1) == 1 and calls.count(2) == 2
+
+
+def test_deal_discord_success_keeps_failed_phone_retry(runtime, monkeypatch):
+    from dataclasses import replace
+    from backend.alerting import AlertDecision
+    from backend.push import PushResult
+
+    r, user = runtime
+    monkeypatch.setattr(
+        r,
+        "settings",
+        replace(
+            r.settings,
+            vapid_public_key="public",
+            vapid_private_key_b64="private",
+            vapid_subject="mailto:test@example.test",
+        ),
+    )
+    device = r.storage.upsert_push_subscription(
+        user_id=user["id"],
+        endpoint_hash="device",
+        endpoint="unused",
+        p256dh="unused",
+        auth="unused",
+    )
+    calls = []
+
+    class Notifier:
+        webhook_url = "https://discord.example.test/never-live"
+        last_provider_status = 204
+
+        async def send_deal(self, item):
+            calls.append("discord")
+            return True
+
+    def failed_push(storage, settings, **kwargs):
+        storage.record_push_delivery(
+            user_id=user["id"],
+            subscription_id=device["id"],
+            item_id="item-1",
+            notification_tier="PROFITABLE",
+            status="failed",
+            provider_status=503,
+            error_category="provider_rejected",
+        )
+        return PushResult(selected=1, failed=1)
+
+    monkeypatch.setattr(r, "send_push_to_user", failed_push)
+    item = {
+        "item_id": "item-1",
+        "title": "iPhone cracked screen",
+        "model": "iPhone 14",
+        "total_cost": 100,
+        "profit_mid": 80,
+        "availability_status": "active",
+    }
+    assert asyncio.run(
+        r._send_alert_notification(
+            Notifier(),
+            item,
+            user_id=user["id"],
+            scan_cycle_id=None,
+            destination_source="per_user",
+            decision=AlertDecision(True, "PROFITABLE"),
+        )
+    )
+    attempts = intel.rows(r.storage, "SELECT channel,status FROM intelligence_notices")
+    assert {a["channel"]: a["status"] for a in attempts} == {
+        "discord": "accepted",
+        f"push:{device['id']}": "retry",
+    }
+    monkeypatch.setattr(
+        "backend.push.send_push_to_user",
+        lambda *args, **kwargs: PushResult(selected=1, accepted=1),
+    )
+    asyncio.run(intel.dispatch_notices(r, intel.utcnow() + timedelta(minutes=3)))
+    assert all(
+        a["status"] == "accepted"
+        for a in intel.rows(r.storage, "SELECT status FROM intelligence_notices")
+    )
+    assert calls == ["discord"]
+
+
+def test_snapshot_failure_is_persisted_and_releases_lease(runtime, monkeypatch):
+    r, user = runtime
+
+    def fail(*args):
+        raise RuntimeError("fake data failure")
+
+    monkeypatch.setattr(intel, "build_snapshot", fail)
+    with pytest.raises(RuntimeError):
+        intel.start_run(r, user, "snapshot-failed", "supported-model")
+    stored = intel.rows(
+        r.storage, "SELECT status,error,result_json FROM intelligence_runs"
+    )[0]
+    assert stored["status"] == "failed" and stored["error"] == "RuntimeError"
+    assert json.loads(stored["result_json"]) == {}
+    assert r.storage.get_worker_lease(f"intelligence:{user['id']}") is None
+
+
+def test_prior_markdown_conclusion_is_imported_as_previously_reported(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    evidence = snapshot()
+    evidence["records"][0]["item_id"] = "v1|123|0"
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: evidence)
+    context = [
+        {
+            "name": "2026-12-04.md",
+            "content": "A previous review identified v1|123|0 with missing screen-price evidence.",
+        }
+    ]
+    run = intel.start_run(
+        r, user, "legacy-history", "supported-model", historical_context=context
+    )
+    analysis = result()
+    analysis["findings"][0].update(
+        listing_ids=["v1|123|0"], prior_report="2026-12-04.md"
+    )
+    intel.finish_run(r, user, run["run_id"], run["lease_token"], result=analysis)
+    finding = intel.finding_rows(r.storage, user["id"])[0]
+    assert finding["status"] == "previously_reported"
+    compact = json.loads(
+        intel.rows(r.storage, "SELECT evidence_json FROM intelligence_runs")[0][
+            "evidence_json"
+        ]
+    )
+    assert compact["historical_context"] == context
+
+
+def test_report_detail_is_user_scoped_and_list_is_compact(runtime):
+    r, user = runtime
+    other = r.storage.create_user(
+        email="private-report@example.test",
+        password_hash="unused",
+        baseline_keywords=[],
+    )
+    for uid, key in [(user["id"], "mine"), (other["id"], "other")]:
+        intel.write(
+            r.storage,
+            "INSERT INTO intelligence_reports (id,user_id,report_day,title,content_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
+            (
+                key,
+                uid,
+                "2026-12-11",
+                "Report",
+                json.dumps({"conclusion": "private"}),
+                "now",
+                "now",
+            ),
+        )
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    listing = client.get("/intelligence/reports", headers=headers).json()["reports"]
+    assert (
+        len(listing) == 1
+        and "content_json" not in listing[0]
+        and "content" not in listing[0]
+    )
+    assert (
+        client.get("/intelligence/reports/mine", headers=headers).json()["content"][
+            "conclusion"
+        ]
+        == "private"
+    )
+    assert client.get("/intelligence/reports/other", headers=headers).status_code == 404

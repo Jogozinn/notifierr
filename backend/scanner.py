@@ -7,6 +7,7 @@ import asyncio
 import json
 import os
 import signal
+import sys
 from datetime import datetime, timezone
 from typing import Any, Sequence
 
@@ -147,6 +148,9 @@ async def run_once(runtime: Any | None = None) -> dict[str, Any]:
         runtime.storage.release_worker_lease(
             runtime.BACKGROUND_LEASE_NAME, runtime.WORKER_ID
         )
+        maintenance = getattr(runtime, "run_intelligence_maintenance", None)
+        if maintenance and sys.exc_info()[0] not in (asyncio.CancelledError, KeyboardInterrupt):
+            await maintenance()
 
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

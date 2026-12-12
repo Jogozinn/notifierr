@@ -42,6 +42,14 @@ export async function getLocalPushSubscription() {
   return registration?.pushManager.getSubscription() ?? null;
 }
 
+export async function currentDeviceState(config, subscription) {
+  if (!subscription) return { active: false, needsRenewal: false };
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(subscription.endpoint));
+  const hash = Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+  const device = (config.devices || []).find((entry) => entry.endpoint_hash === hash);
+  return { active: Boolean(device?.enabled && !device?.invalidated_at), needsRenewal: Boolean(device?.invalidated_at || (device && !device.enabled)) };
+}
+
 export async function enableBackgroundPush() {
   const capability = pushCapability();
   if (!capability.supported) {
@@ -59,6 +67,10 @@ export async function enableBackgroundPush() {
   if (permission !== "granted") throw new Error("Notification permission was not granted.");
   const registration = await activeRegistration();
   let subscription = await registration.pushManager.getSubscription();
+  if (subscription && (await currentDeviceState(config, subscription)).needsRenewal) {
+    await subscription.unsubscribe();
+    subscription = null;
+  }
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
@@ -76,6 +88,11 @@ export async function enableBackgroundPush() {
     user_agent: navigator.userAgent,
   });
   return subscription;
+}
+
+export async function renewBackgroundPush() {
+  await disableBackgroundPush();
+  return enableBackgroundPush();
 }
 
 export async function disableBackgroundPush() {

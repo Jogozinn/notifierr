@@ -826,6 +826,10 @@ CORE_TABLES = {
     )
 }
 
+from .intelligence_schema import define_tables as _define_intelligence_tables
+
+intelligence_tables = _define_intelligence_tables(metadata)
+
 SERIAL_ID_TABLES = [
     users.name,
     user_invites.name,

@@ -6,12 +6,15 @@ import {
   getPushConfig,
   pushCapability,
   testPushNotification,
+  currentDeviceState,
+  renewBackgroundPush,
 } from "../push.js";
 
 export default function PushSettings({ onChanged }) {
   const [capability, setCapability] = useState(null);
   const [config, setConfig] = useState(null);
   const [subscribed, setSubscribed] = useState(false);
+  const [needsRenewal, setNeedsRenewal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +26,9 @@ export default function PushSettings({ onChanged }) {
       getLocalPushSubscription().catch(() => null),
     ]);
     setConfig(nextConfig);
-    setSubscribed(Boolean(local));
+    const state = await currentDeviceState(nextConfig, local);
+    setSubscribed(state.active);
+    setNeedsRenewal(state.needsRenewal);
   }
 
   useEffect(() => {
@@ -66,8 +71,9 @@ export default function PushSettings({ onChanged }) {
         </div>
       ) : null}
       {!config.enabled ? <div className="push-guidance">Server VAPID keys still need to be configured.</div> : null}
+      {needsRenewal ? <p role="alert" className="push-message push-message-error">This device subscription expired or was disabled. Device re-enrollment is required: select Renew this device, then send a test with the app closed.</p> : null}
       <div className="settings-actions-row">
-        {!subscribed ? (
+        {needsRenewal ? <button type="button" disabled={busy || !capability.supported} onClick={() => run(renewBackgroundPush, "Device renewed. Close the app and verify a test notification.")}>Renew this device</button> : !subscribed ? (
           <button
             type="button"
             disabled={busy || !config.enabled || !capability.supported}

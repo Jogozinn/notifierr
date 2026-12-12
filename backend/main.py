@@ -2650,6 +2650,8 @@ async def _stop_background_poll_loop(task: asyncio.Task | None) -> None:
 
 
 app = FastAPI(title="Notifierr", version="0.1.0", lifespan=lifespan)
+from .intelligence_api import router as intelligence_router
+app.include_router(intelligence_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -4000,6 +4002,14 @@ def admin_polling_status(status_user: dict[str, Any] = Depends(require_polling_s
         "stale": stale,
         "stale_after_seconds": stale_after,
     }
+    if settings.runtime_env == "production" and settings.process_role == "api":
+        from .polling import observe_cron_execution
+        user_polling = storage.get_user_settings(status_cache_key) if status_cache_key else None
+        payload = observe_cron_execution(
+            payload, latest_background, successful_background,
+            user_enabled=bool((user_polling or {}).get("background_poll_enabled", (latest_background or {}).get("background_poll_enabled", settings.background_poll_enabled))),
+            now=now,
+        )
     if status_cache_key > 0:
         _polling_status_cache[status_cache_key] = (cache_now, copy.deepcopy(payload))
     return payload
@@ -4019,7 +4029,7 @@ def admin_scanner_status(status_user: dict[str, Any] = Depends(require_polling_s
     success_at = _parse_utc_datetime(str((successful or {}).get("finished_at") or ""))
     success_age = int((now - success_at).total_seconds()) if success_at else None
     cadence = int(status.get("effective_interval_seconds") or resolve_poll_interval(configured=settings.background_poll_seconds).effective_seconds)
-    overdue_after = scan_success_overdue_after_seconds(cadence, successful)
+    overdue_after = int(status.get("last_success_overdue_after_seconds") or scan_success_overdue_after_seconds(cadence, successful))
     worker_started = _parse_utc_datetime(str((status.get("scheduler_lease") or {}).get("acquired_at") or ""))
     useful_overdue = bool(
         (success_age is not None and success_age > overdue_after)
@@ -4311,6 +4321,10 @@ def get_push_config(user: dict[str, Any] = Depends(require_settings_user)) -> di
         "enabled": settings.push_configured,
         "vapid_public_key": settings.vapid_public_key if settings.push_configured else None,
         "active_subscriptions": len(subscriptions),
+        "devices": [
+            {key: sub.get(key) for key in ("id", "endpoint_hash", "enabled", "invalidated_at", "last_success_at", "last_failure_at")}
+            for sub in storage.list_push_subscriptions(user_id)
+        ],
     }
 
 
@@ -4326,6 +4340,9 @@ def create_push_subscription(
     endpoint = request.endpoint.strip()
     if not endpoint.startswith("https://"):
         raise HTTPException(status_code=400, detail="Push endpoint must use HTTPS")
+    previous = next((s for s in storage.list_push_subscriptions(int(user["id"])) if s["endpoint_hash"] == endpoint_hash(endpoint)), None)
+    if previous and previous.get("invalidated_at"):
+        raise HTTPException(status_code=409, detail="This subscription expired. Renew this device to create a fresh subscription.")
     subscription = storage.upsert_push_subscription(
         user_id=int(user["id"]),
         endpoint_hash=endpoint_hash(endpoint),
@@ -6632,11 +6649,19 @@ async def _send_alert_notification(
         logger.info("Notification already claimed user_id=%s item_id=%s", user_id, item.get("item_id"))
         return False
     polling_status.notification_attempted()
-    discord_sent = False
+    from .intelligence import claim_deal_channels, finish_deal_channel
+    from .push import PushResult
+    delivery_started = _utc_now_iso()
+    device_subscriptions = storage.list_push_subscriptions(user_id, enabled_only=True) if settings.push_configured else []
+    channel_claims, accepted_channels = claim_deal_channels(
+        storage, user_id, "deal:"+snapshot.fingerprint, item, decision.tier or "REVIEW",
+        discord=bool(notifier and notifier.webhook_url), subscriptions=device_subscriptions,
+    )
+    discord_sent = "discord" in accepted_channels
     discord_category = ""
     discord_message = ""
     provider_status = None
-    if notifier is not None:
+    if notifier is not None and "discord" in channel_claims:
         try:
             discord_sent = bool(await notifier.send_deal(item))
         except Exception as exc:
@@ -6649,7 +6674,9 @@ async def _send_alert_notification(
             )
         if discord_sent:
             provider_status = getattr(notifier, "last_provider_status", None)
+        finish_deal_channel(storage, channel_claims["discord"], accepted=discord_sent, provider_status=provider_status, error=discord_category)
 
+    pending_devices = [int(channel.split(":")[1]) for channel in channel_claims if channel.startswith("push:")]
     push_result = await asyncio.to_thread(
         send_push_to_user,
         storage,
@@ -6658,8 +6685,13 @@ async def _send_alert_notification(
         item=item,
         tier=decision.tier or str(item.get("alert_tier") or "REVIEW"),
         scan_cycle_id=scan_cycle_id,
-    )
-    sent = discord_sent or push_result.sent
+        subscription_ids=pending_devices,
+    ) if pending_devices else PushResult()
+    push_events = storage.list_push_delivery_attempts(user_id, limit=100) if pending_devices else []
+    for device in pending_devices:
+        event = next((e for e in push_events if int(e["subscription_id"])==device and str(e.get("item_id") or "")==str(item.get("item_id") or "") and str(e.get("created_at") or "")>=delivery_started and e["status"] in {"accepted","failed","invalid"}), {})
+        finish_deal_channel(storage, channel_claims[f"push:{device}"], accepted=event.get("status")=="accepted", invalid=event.get("status")=="invalid", provider_status=event.get("provider_status"), error=event.get("error_category") or ("delivery_result_missing" if not event else ""))
+    sent = discord_sent or push_result.sent or any(channel.startswith("push:") for channel in accepted_channels)
     if not sent:
         category = discord_category or ("push_delivery_failed" if push_result.selected else "no_delivery_channel")
         message = discord_message or (
@@ -6873,6 +6905,16 @@ async def _refresh_stored_availability(ebay: EbayClient, resolved: EffectiveUser
         storage.upsert_user_item(int(resolved.user["id"]), _apply_availability_and_auction_policy(updated))
         refreshed += 1
     return refreshed
+
+
+async def run_intelligence_maintenance() -> None:
+    from .intelligence import housekeeping
+    try:
+        await housekeeping(__import__(__name__, fromlist=["storage"]))
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception("Intelligence maintenance failed; the next scheduled invocation will retry")
 
 
 async def _background_poll() -> None:
@@ -7215,6 +7257,7 @@ async def _background_poll() -> None:
             settings.background_poll_enabled,
         )
         try:
+            await run_intelligence_maintenance()
             await _sleep_with_background_leadership(sleep_seconds, renewal_task)
         except BackgroundLeadershipLostError as exc:
             logger.warning("Background poll leadership lost while sleeping worker_id=%s error=%s", WORKER_ID, exc)

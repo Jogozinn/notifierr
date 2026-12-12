@@ -303,6 +303,11 @@ export function getStats() {
   return request("/stats");
 }
 
+export function getIntelligenceStatus() { return request("/intelligence/status"); }
+export function getIntelligenceReports() { return request("/intelligence/reports"); }
+export function getIntelligenceReport(id) { return request(`/intelligence/reports/${encodeURIComponent(id)}`); }
+export function getIntelligenceFindings() { return request("/intelligence/findings"); }
+
 export function getPollingStatus() {
   return request("/admin/polling/status");
 }

@@ -1,0 +1,327 @@
+"""User-scoped intelligence API; agent credentials cannot access scoring/settings routes."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import secrets
+from datetime import datetime, timedelta
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+
+from . import intelligence as service
+
+router = APIRouter(prefix="/intelligence", tags=["intelligence"])
+bearer = HTTPBearer(auto_error=False)
+
+
+def runtime():
+    from . import main
+
+    return main
+
+
+def owner(credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer)):
+    return runtime()._get_current_user(credentials, require_token=True)
+
+
+def researcher(
+    token: Optional[str] = Header(default=None, alias="X-Notifierr-Intelligence-Token"),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
+):
+    r = runtime()
+    if token:
+        records = service.rows(
+            r.storage,
+            "SELECT user_id FROM intelligence_credentials WHERE token_hash=?",
+            (hashlib.sha256(token.encode()).hexdigest(),),
+        )
+        user = r.storage.get_user(records[0]["user_id"]) if records else None
+        if not user or user.get("account_status") != "active":
+            raise HTTPException(401, "Intelligence credential is invalid or revoked")
+        return user
+    return r._get_current_user(credentials, require_token=True)
+
+
+class HistoricalReport(BaseModel):
+    name: str = Field(pattern=r"^[A-Za-z0-9_.-]+\.md$", max_length=160)
+    content: str = Field(max_length=20000)
+
+
+class RunRequest(BaseModel):
+    request_key: str = Field(min_length=1, max_length=150)
+    model: str = Field(min_length=1, max_length=100)
+    study_end: Optional[datetime] = None
+    historical_context: list[HistoricalReport] = Field(
+        default_factory=list, max_length=4
+    )
+
+
+class Finding(BaseModel):
+    finding_key: str = Field(pattern=r"^[a-z0-9][a-z0-9_.:-]{2,119}$")
+    title: str = Field(min_length=8, max_length=250)
+    kind: Literal[
+        "missed_opportunity",
+        "false_positive",
+        "terminology",
+        "pricing",
+        "search",
+        "system",
+        "pattern",
+        "data_quality",
+    ]
+    status: Literal["open", "resolved"] = "open"
+    confidence: Literal["low", "medium", "high"]
+    listing_ids: list[str] = Field(max_length=50)
+    evidence: str = Field(min_length=30, max_length=6000)
+    recommendation: str = Field(min_length=15, max_length=3000)
+    regression_test: str = Field(min_length=15, max_length=3000)
+    prior_report: Optional[str] = Field(default=None, max_length=160)
+
+
+class ReviewResult(BaseModel):
+    daily_conclusion: str = Field(min_length=80, max_length=10000)
+    findings: list[Finding] = Field(max_length=50)
+    limitations: list[str] = Field(max_length=50)
+    proposed_improvements: list[str] = Field(max_length=50)
+    alert_investigation: str = Field(min_length=40, max_length=10000)
+    search_assessment: str = Field(min_length=40, max_length=10000)
+
+
+class FinishRequest(BaseModel):
+    lease_token: str = Field(min_length=20, max_length=100)
+    result: Optional[ReviewResult] = None
+    error: Optional[str] = Field(default=None, max_length=500)
+
+
+class HeartbeatRequest(BaseModel):
+    lease_token: str = Field(min_length=20, max_length=100)
+
+
+@router.post("/credentials")
+def create_credential(user=Depends(owner)):
+    token = secrets.token_urlsafe(48)
+    service.write(
+        runtime().storage,
+        "INSERT INTO intelligence_credentials (user_id,token_hash,created_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,created_at=excluded.created_at",
+        (
+            user["id"],
+            hashlib.sha256(token.encode()).hexdigest(),
+            service.utcnow().isoformat(),
+        ),
+    )
+    return {
+        "token": token,
+        "scope": "intelligence:read,review:submit",
+        "note": "Displayed once. Store outside the repository; rotation revokes the previous token.",
+    }
+
+
+@router.delete("/credentials")
+def revoke_credential(user=Depends(owner)):
+    service.write(
+        runtime().storage,
+        "DELETE FROM intelligence_credentials WHERE user_id=?",
+        (user["id"],),
+    )
+    return {"revoked": True}
+
+
+@router.get("/status")
+def status(user=Depends(researcher)):
+    r = runtime()
+    notices = service.rows(
+        r.storage,
+        "SELECT id,event_key,channel,status,error,attempts,created_at,updated_at FROM intelligence_notices WHERE user_id=? ORDER BY created_at DESC LIMIT 50",
+        (user["id"],),
+    )
+    devices = r.storage.list_push_subscriptions(user["id"])
+    return {
+        **service.health(r.storage, user["id"]),
+        "notices": notices,
+        "push_reenrollment_required": bool(
+            any(d.get("invalidated_at") for d in devices)
+            and not any(d.get("enabled") for d in devices)
+        ),
+    }
+
+
+@router.get("/findings")
+def findings(limit: int = Query(default=100, ge=1, le=200), user=Depends(researcher)):
+    return {
+        "findings": [
+            {k: v for k, v in row.items() if k != "payload_json"}
+            for row in service.finding_rows(runtime().storage, user["id"], limit)
+        ]
+    }
+
+
+@router.get("/findings/{finding_id}/history")
+def finding_history(finding_id: str, user=Depends(researcher)):
+    records = service.rows(
+        runtime().storage,
+        "SELECT run_id,change,payload_json,created_at FROM intelligence_finding_events WHERE finding_id=? AND user_id=? ORDER BY created_at",
+        (finding_id, user["id"]),
+    )
+    return {
+        "history": [
+            {
+                "run_id": r["run_id"],
+                "change": r["change"],
+                "finding": json.loads(r["payload_json"]),
+                "created_at": r["created_at"],
+            }
+            for r in records
+        ]
+    }
+
+
+@router.post("/runs")
+def start(request: RunRequest, user=Depends(researcher)):
+    if request.study_end and (
+        request.study_end.tzinfo is None
+        or not service.utcnow() - timedelta(days=90)
+        <= request.study_end
+        <= service.utcnow()
+    ):
+        raise HTTPException(
+            422, "study_end must be an aware timestamp within the previous 90 days"
+        )
+    return service.start_run(
+        runtime(),
+        user,
+        request.request_key,
+        request.model,
+        request.study_end,
+        [r.model_dump() for r in request.historical_context],
+    )
+
+
+@router.post("/runs/{run_id}/heartbeat")
+def heartbeat(run_id: str, request: HeartbeatRequest, user=Depends(researcher)):
+    r, now = runtime(), service.utcnow()
+    try:
+        service.owned_run(r.storage, user["id"], run_id, request.lease_token)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+    if not r.storage.renew_worker_lease(
+        f"intelligence:{user['id']}",
+        run_id,
+        now=now.isoformat(),
+        expires_at=(now + timedelta(seconds=service.LEASE_SECONDS)).isoformat(),
+    ):
+        raise HTTPException(409, "Intelligence lease lost")
+    service.write(
+        r.storage,
+        "UPDATE intelligence_runs SET heartbeat_at=? WHERE id=? AND user_id=? AND status='running'",
+        (now.isoformat(), run_id, user["id"]),
+    )
+    return {"alive": True}
+
+
+@router.post("/runs/{run_id}/finish")
+async def finish(run_id: str, request: FinishRequest, user=Depends(researcher)):
+    if bool(request.result) == bool(request.error):
+        raise HTTPException(422, "Provide exactly one result or error")
+    r = runtime()
+    try:
+        payload = request.result.model_dump() if request.result else None
+        answer = service.finish_run(
+            r, user, run_id, request.lease_token, result=payload, error=request.error
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+    if not request.error:
+        changes = service.rows(
+            r.storage,
+            "SELECT change,payload_json FROM intelligence_finding_events WHERE run_id=? AND user_id=?",
+            (run_id, user["id"]),
+        )
+        actionable = [
+            json.loads(e["payload_json"])
+            for e in changes
+            if e["change"] in {"new", "developing"}
+        ]
+        if actionable:
+            service.queue_notice(
+                r,
+                user["id"],
+                "discovery:" + run_id,
+                {
+                    "title": "Notifierr research: " + actionable[0]["title"],
+                    "body": actionable[0]["recommendation"][:230],
+                    "url": "/?intelligence=1",
+                    "tag": "notifierr-discovery-" + run_id,
+                    "tier": "DISCOVERY",
+                },
+            )
+    await service.housekeeping(r)
+    return answer
+
+
+@router.get("/reports")
+def reports(user=Depends(researcher)):
+    return {
+        "reports": [
+            r
+            for r in service.rows(
+                runtime().storage,
+                "SELECT id,report_day,title,created_at,updated_at FROM intelligence_reports WHERE user_id=? ORDER BY report_day DESC LIMIT 30",
+                (user["id"],),
+            )
+        ]
+    }
+
+
+@router.get("/reports/{report_id}")
+def report_detail(report_id: str, user=Depends(researcher)):
+    found = service.rows(
+        runtime().storage,
+        "SELECT id,report_day,title,content_json,created_at,updated_at FROM intelligence_reports WHERE id=? AND user_id=?",
+        (report_id, user["id"]),
+    )
+    if not found:
+        raise HTTPException(404, "Report unavailable")
+    report = found[0]
+    return {
+        **{k: v for k, v in report.items() if k != "content_json"},
+        "content": json.loads(report["content_json"]),
+    }
+
+
+@router.post("/reports/generate")
+async def generate(notify: bool = False, user=Depends(owner)):
+    r = runtime()
+    report_id = service.generate_report(r, user, refresh=True)
+    if notify and report_id:
+        report = service.rows(
+            r.storage,
+            "SELECT content_json,title FROM intelligence_reports WHERE id=? AND user_id=?",
+            (report_id, user["id"]),
+        )[0]
+        content = json.loads(report["content_json"])
+        latest = service.rows(
+            r.storage,
+            "SELECT id FROM intelligence_runs WHERE user_id=? AND status='completed' ORDER BY finished_at DESC LIMIT 1",
+            (user["id"],),
+        )
+        service.queue_notice(
+            r,
+            user["id"],
+            "report-verification:"
+            + report_id
+            + ":"
+            + (latest[0]["id"] if latest else "incomplete"),
+            {
+                "title": report["title"],
+                "body": content["conclusion"][:230],
+                "url": "/?report=" + report_id,
+                "tag": "notifierr-report-verification",
+                "tier": "DAILY",
+            },
+        )
+    await service.dispatch_notices(r)
+    return {"report_id": report_id}

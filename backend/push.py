@@ -123,6 +123,9 @@ def send_push_to_user(
     scan_cycle_id: int | None = None,
     test: bool = False,
     sender: Callable[..., Any] | None = None,
+    notification_payload: dict[str, Any] | None = None,
+    subscription_ids: list[int] | None = None,
+    ttl: int = 300,
 ) -> PushResult:
     """Send one notice to every enabled device and retain per-device evidence."""
     notification_settings = storage.get_user_notification_settings(user_id) or {}
@@ -131,6 +134,8 @@ def send_push_to_user(
     if not settings.push_configured or not settings.app_encryption_key:
         return PushResult()
     subscriptions = storage.list_push_subscriptions(user_id, enabled_only=True)
+    if subscription_ids is not None:
+        subscriptions = [s for s in subscriptions if int(s["id"]) in subscription_ids]
     if not subscriptions:
         return PushResult()
 
@@ -139,7 +144,7 @@ def send_push_to_user(
 
         sender = webpush
 
-    payload = json.dumps(push_payload(item, tier=tier, test=test), separators=(",", ":"))
+    payload = json.dumps(notification_payload or push_payload(item, tier=tier, test=test), separators=(",", ":"))
     private_key = _vapid_private_key(settings)
     accepted = failed = disabled = 0
     for subscription in subscriptions:
@@ -170,7 +175,8 @@ def send_push_to_user(
                 data=payload,
                 vapid_private_key=private_key,
                 vapid_claims={"sub": settings.vapid_subject},
-                ttl=300,
+                ttl=ttl,
+                timeout=15,
             )
             provider_status = int(getattr(response, "status_code", 201) or 201)
             storage.record_push_delivery(
