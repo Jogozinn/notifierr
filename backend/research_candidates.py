@@ -299,7 +299,8 @@ def configure(module, policies):
             "service_tool_not_phone": r"\bglass\s+removal\s+tool\s+for\b|\bsupport\s+frame\s+for\s+iphone\b|\boem\s+service\s+tools?\b",
             "battery_case_not_phone": r"\b(?:smart\s+)?battery\s+case\b",
             "lot_not_single_phone": module.NOT_PHONE_PATTERNS["lot_not_single_phone"]
-            + r"|\blot\s*\(?\s*\d+\)?\b|\b(?:two|three|four|five)\s+(?:smartphones?|iphones?)\b",
+            + r"|\blot\s*\(?\s*\d+\)?\b|\b(?:two|three|four|five)\s+(?:smartphones?|iphones?)\b"
+            + r"|^\s*\([2-9]\)\s*(?:apple\s+)?iphone\b|\biphone\s*\d+.{0,60}&\s*(?:apple\s+)?iphone\b",
         }
     if "model_identity" in policies:
         module.KNOWN_MODEL_ALIASES = (

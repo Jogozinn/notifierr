@@ -318,6 +318,44 @@ def checkpoints(user=Depends(researcher)):
     return service.operational_checkpoints(runtime().storage, user["id"])
 
 
+class CheckpointBaseline(BaseModel):
+    release_ref: str = Field(pattern=r"^[a-f0-9]{7,40}$")
+    since: datetime
+
+
+@router.post("/checkpoints/baseline")
+def checkpoint_baseline(request: CheckpointBaseline, user=Depends(owner)):
+    now = service.utcnow()
+    if (
+        request.since.tzinfo is None
+        or not now - timedelta(days=3) <= request.since <= now
+    ):
+        raise HTTPException(
+            422,
+            "Baseline must be an aware, past timestamp within the retained observation window",
+        )
+    evidence = {
+        "release_ref": request.release_ref,
+        "baseline_at": request.since.isoformat(),
+        "basis": "Owner-selected conservative release floor; passing still requires actual persisted execution history",
+    }
+    uid = int(user["id"])
+    service.write(
+        runtime().storage,
+        "INSERT INTO intelligence_notices (id,user_id,event_key,channel,status,payload_json,next_attempt_at,created_at,updated_at) VALUES (?,?,?,'in_app','recorded',?,?,?,?) ON CONFLICT(user_id,event_key,channel) DO NOTHING",
+        (
+            secrets.token_hex(16),
+            uid,
+            "checkpoint:baseline:" + request.release_ref,
+            service.dump(evidence),
+            now.isoformat(),
+            now.isoformat(),
+            now.isoformat(),
+        ),
+    )
+    return service.operational_checkpoints(runtime().storage, uid, now)
+
+
 class InvalidateRequest(BaseModel):
     reason: str = Field(min_length=20, max_length=500)
 

@@ -1,4 +1,4 @@
-param([string]$RequestKey = '')
+param([string]$RequestKey = '', [string]$ScheduleAnchor = '')
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $taskConfigRoot = Join-Path $env:LOCALAPPDATA 'Notifierr\Automation'
@@ -14,6 +14,7 @@ Push-Location $taskRoot
 try {
     $taskArguments = @('-m', 'backend.scripts.intelligence_review', '--codex', [string]$taskConfig.CodexExe)
     if ($RequestKey) { $taskArguments += @('--request-key', $RequestKey) }
+    if ($ScheduleAnchor) { $taskArguments += @('--schedule-anchor', $ScheduleAnchor) }
     & $taskPython @taskArguments 2>&1 | Out-File -FilePath $taskLog -Append -Encoding utf8 -Width 4096
     $taskExitCode = $LASTEXITCODE
     if ($taskExitCode -ne 0) { throw "Intelligence review failed (exit $taskExitCode). See $taskLog" }

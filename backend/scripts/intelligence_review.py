@@ -212,14 +212,39 @@ def recover_pending(client, output_dir):
     return expired
 
 
-def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end=None):
+def execution_key(now, schedule_anchor=None):
+    if not schedule_anchor:
+        return now.astimezone(timezone.utc).strftime("%Y-%m-%d-") + str(
+            now.astimezone(timezone.utc).hour // 6
+        )
+    anchor = datetime.fromisoformat(schedule_anchor.replace("Z", "+00:00"))
+    if anchor.tzinfo is None:
+        raise ValueError("Schedule anchor must include a timezone")
+    slot = max(0, int((now - anchor).total_seconds() // 21600))
+    return (
+        "scheduled:"
+        + anchor.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        + ":"
+        + str(slot)
+    )
+
+
+def run(
+    *,
+    api_url,
+    token,
+    codex,
+    model,
+    output_dir,
+    request_key=None,
+    study_end=None,
+    schedule_anchor=None,
+):
     if not api_url.startswith("https://") or len(token) < 32:
         raise ValueError(
             "HTTPS API URL and a scoped intelligence credential are required"
         )
-    key = request_key or datetime.now(timezone.utc).strftime("%Y-%m-%d-") + str(
-        datetime.now(timezone.utc).hour // 6
-    )
+    key = request_key or execution_key(datetime.now(timezone.utc), schedule_anchor)
     with httpx.Client(
         base_url=api_url.rstrip("/"),
         headers={"X-Notifierr-Intelligence-Token": token},
@@ -416,6 +441,10 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=Path("audit/intelligence"))
     parser.add_argument("--request-key")
     parser.add_argument(
+        "--schedule-anchor",
+        help="Actual Task Scheduler anchor; catch-up must not consume the next scheduled period",
+    )
+    parser.add_argument(
         "--study-end",
         help="Optional end of a specific historical 24-hour alert investigation",
     )
@@ -427,6 +456,7 @@ def main():
         model=args.model,
         output_dir=args.output_dir,
         request_key=args.request_key,
+        schedule_anchor=args.schedule_anchor,
         study_end=args.study_end,
     )
     print(json.dumps(result), flush=True)

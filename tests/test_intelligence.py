@@ -1191,3 +1191,52 @@ def test_soak_requires_real_background_span_and_four_distinct_scheduled_slots(
         intel.operational_checkpoints(r.storage, user["id"], end)["soak"]["state"]
         == "attention_required"
     )
+
+
+def test_catchup_does_not_consume_next_anchored_schedule_period():
+    from backend.scripts.intelligence_review import execution_key
+
+    catchup = datetime(2026, 12, 12, 20, 20, tzinfo=timezone.utc)
+    scheduled = datetime(2026, 12, 12, 22, 29, 29, tzinfo=timezone.utc)
+    anchor = "2026-12-12T04:29:29+00:00"
+    assert execution_key(catchup) == execution_key(
+        scheduled
+    )  # Reproduced legacy defect.
+    assert execution_key(catchup, anchor) != execution_key(scheduled, anchor)
+    assert execution_key(scheduled, anchor) == execution_key(
+        scheduled + timedelta(minutes=1), anchor
+    )
+    assert execution_key(scheduled, anchor).endswith(":3")
+
+
+def test_selected_soak_baseline_cannot_substitute_for_missing_execution_history(
+    runtime,
+):
+    r, user = runtime
+    now = intel.utcnow()
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    payload = {
+        "release_ref": "8e70b8f",
+        "since": (now - timedelta(hours=25)).isoformat(),
+    }
+    assert (
+        client.post("/intelligence/checkpoints/baseline", json=payload).status_code
+        == 401
+    )
+    answer = client.post(
+        "/intelligence/checkpoints/baseline", headers=headers, json=payload
+    ).json()
+    assert answer["soak"]["state"] == "insufficient_history"
+    assert answer["soak"]["background_cycles"] == 0
+    assert (
+        client.post(
+            "/intelligence/checkpoints/baseline",
+            headers=headers,
+            json={**payload, "since": (now + timedelta(hours=1)).isoformat()},
+        ).status_code
+        == 422
+    )

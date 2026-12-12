@@ -229,6 +229,12 @@ def evaluate(module, listing, context, policies=()):
         "captured_delivery_eligibility": delivery,
         "context_states": states,
         "description_signals": module.extract_description_signals(fields),
+        "valuation_evidence": {
+            "source": result.resale_source,
+            "confidence": result.resale_confidence,
+            "sample_size": result.resale_sample_size,
+            "profit_is_confirmed": False,
+        },
         "candidate_holds": holds,
     }
     if "explanation_basis" in policies:

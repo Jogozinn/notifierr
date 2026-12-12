@@ -150,20 +150,32 @@ def operational_checkpoints(storage, user_id, now=None):
         "basis": "Persisted daily:<Eastern date> push notice; operator preview notices are excluded",
     }
     host = storage.get_worker_lease(f"intelligence-host:{uid}")
-    baseline = parse(host["acquired_at"]) if host else None
+    chosen = rows(
+        storage,
+        "SELECT payload_json FROM intelligence_notices WHERE user_id=? AND event_key LIKE 'checkpoint:baseline:%' AND channel='in_app' ORDER BY created_at DESC LIMIT 1",
+        (uid,),
+    )
+    baseline = (
+        parse(json.loads(chosen[0]["payload_json"])["baseline_at"])
+        if chosen
+        else parse(host["acquired_at"])
+        if host
+        else None
+    )
     soak = {
         "state": "not_started" if not baseline else "pending_history",
         "baseline_at": baseline.isoformat() if baseline else None,
         "required_observed_hours": 24,
     }
     if baseline:
+        observation_end = min(now, baseline + timedelta(hours=24, minutes=21))
         cycles = sorted(
             [
                 c
                 for c in storage.list_scan_cycles(limit=500)
                 if c.get("mode") in {"shared_background", "local_background"}
                 and c.get("started_at")
-                and baseline <= parse(c["started_at"]) <= now
+                and baseline <= parse(c["started_at"]) <= observation_end
             ],
             key=lambda c: c["started_at"],
         )
@@ -181,16 +193,23 @@ def operational_checkpoints(storage, user_id, now=None):
         executions = rows(
             storage,
             "SELECT request_key,status,started_at,finished_at FROM intelligence_runs WHERE user_id=? AND started_at>=? AND started_at<=? AND finished_at<=? ORDER BY started_at",
-            (uid, baseline.isoformat(), now.isoformat(), now.isoformat()),
+            (
+                uid,
+                baseline.isoformat(),
+                min(now, baseline + timedelta(hours=24)).isoformat(),
+                now.isoformat(),
+            ),
         )
         scheduled_slots = {
             re.match(
-                r"^(\d{4}-\d\d-\d\d-[0-3])(?::retry:[a-f0-9]+)*$", r["request_key"]
+                r"^(\d{4}-\d\d-\d\d-[0-3]|scheduled:\d{8}T\d{6}Z:\d+)(?::retry:[a-f0-9]+)*$",
+                r["request_key"],
             ).group(1)
             for r in executions
             if r["status"] in {"completed", "no_changes"}
             and re.match(
-                r"^(\d{4}-\d\d-\d\d-[0-3])(?::retry:[a-f0-9]+)*$", r["request_key"]
+                r"^(\d{4}-\d\d-\d\d-[0-3]|scheduled:\d{8}T\d{6}Z:\d+)(?::retry:[a-f0-9]+)*$",
+                r["request_key"],
             )
         }
         elapsed = (now - baseline).total_seconds()
@@ -249,7 +268,9 @@ def record_operational_checkpoints(runtime, uid, now):
         ("soak", "verified_execution_history"),
     ):
         evidence = checkpoint[kind]
-        if evidence["state"] != condition:
+        if evidence["state"] != condition and not (
+            kind == "soak" and evidence["state"] == "attention_required"
+        ):
             continue
         identity = evidence.get("report_day") or evidence["baseline_at"]
         write(
