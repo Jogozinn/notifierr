@@ -30,6 +30,12 @@ def dump(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+def review_digest(snapshot):
+    return evidence_hash(
+        [{k: r[k] for k in ("record_key", "content_hash")} for r in snapshot["records"]]
+    )
+
+
 def rows(storage, sql, params=()):
     with storage.connect() as connection:
         return [dict(r) for r in connection.execute(sql, params).fetchall()]
@@ -183,7 +189,7 @@ CURRENT_FIELDS = (
 )
 
 
-def build_snapshot(runtime, user, *, max_records=600, study_end=None):
+def build_snapshot(runtime, user, *, max_records=120, study_end=None):
     storage, user_id = runtime.storage, int(user["id"])
     current = storage.list_user_items(
         user_id,
@@ -242,11 +248,10 @@ def build_snapshot(runtime, user, *, max_records=600, study_end=None):
     # Keep current listings ahead of archival backlog; expose sampling explicitly.
     current_changed = [r for r in changed if r["source"] == "current"]
     historic_changed = [r for r in changed if r["source"] == "archive"]
+    archive_reserve = min(40, max_records // 3)
+    current_selected = current_changed[: max_records - archive_reserve]
     selected = (
-        current_changed[: max_records - 100]
-        + historic_changed[
-            : max(100, max_records - len(current_changed[: max_records - 100]))
-        ]
+        current_selected + historic_changed[: max_records - len(current_selected)]
     )
     study_end = study_end or utcnow()
     since = (study_end - timedelta(hours=24)).isoformat()
@@ -455,6 +460,15 @@ def finish_run(runtime, user, run_id, token, result=None, error=None):
     storage, uid, now = runtime.storage, int(user["id"]), utcnow().isoformat()
     run = owned_run(storage, uid, run_id, token)
     snapshot = json.loads(run["evidence_json"])
+    if result:
+        if result.get("analysis_status") != "completed":
+            error = "AI explicitly reported incomplete or failed analysis"
+        elif result.get("input_digest") != review_digest(snapshot) or result.get(
+            "analyzed_record_count"
+        ) != len(snapshot["records"]):
+            raise ValueError(
+                "Analysis acknowledgement does not match supplied evidence"
+            )
     available = {r["item_id"] for r in snapshot["records"]} | {
         r["item_id"] for r in snapshot["decision_traces_last_24h"]
     }
@@ -464,7 +478,7 @@ def finish_run(runtime, user, run_id, token, result=None, error=None):
         available.update(re.findall(r"v1\|\d+\|\d+", report["content"]))
     for r in prior.values():
         available.update(r["finding"].get("listing_ids", []))
-    if result:
+    if result and not error:
         for f in result["findings"]:
             if f["kind"] not in {"system", "search"} and not f["listing_ids"]:
                 raise ValueError(
@@ -627,6 +641,35 @@ def finish_run(runtime, user, run_id, token, result=None, error=None):
                 )
     storage.release_worker_lease(f"intelligence:{uid}", run_id)
     return {"run_id": run_id, "status": "failed" if error else "completed"}
+
+
+def invalidate_unanalyzed_run(runtime, user, run_id, reason):
+    """Owner correction for a false completion; preserve execution and derived rows."""
+    uid = int(user["id"])
+    with runtime.storage.connect() as connection:
+        found = connection.execute(
+            "SELECT status FROM intelligence_runs WHERE id=? AND user_id=?",
+            (run_id, uid),
+        ).fetchone()
+        if not found or found["status"] not in {"completed", "no_changes"}:
+            raise ValueError("Only a completed execution can be invalidated")
+        events = connection.execute(
+            "SELECT id FROM intelligence_finding_events WHERE run_id=? AND user_id=? LIMIT 1",
+            (run_id, uid),
+        ).fetchone()
+        if events:
+            raise ValueError(
+                "Execution has published findings; review their history before correction"
+            )
+        connection.execute(
+            "UPDATE intelligence_runs SET status='failed',error=? WHERE id=? AND user_id=?",
+            ("Owner invalidated false completion: " + reason, run_id, uid),
+        )
+        changed = connection.execute(
+            "UPDATE intelligence_evidence SET content_hash='invalidated-unreviewed',reviewed_at='1970-01-01T00:00:00+00:00',observed_at='1970-01-01T00:00:00+00:00' WHERE run_id=? AND user_id=?",
+            (run_id, uid),
+        ).rowcount
+    return {"run_id": run_id, "status": "failed", "evidence_requeued": changed}
 
 
 def queue_notice(runtime, uid, event_key, payload, now=None):

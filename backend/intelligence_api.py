@@ -83,6 +83,9 @@ class Finding(BaseModel):
 
 
 class ReviewResult(BaseModel):
+    analysis_status: Literal["completed", "failed"]
+    input_digest: str = Field(min_length=64, max_length=64)
+    analyzed_record_count: int = Field(ge=0, le=600)
     daily_conclusion: str = Field(min_length=80, max_length=10000)
     findings: list[Finding] = Field(max_length=50)
     limitations: list[str] = Field(max_length=50)
@@ -99,6 +102,20 @@ class FinishRequest(BaseModel):
 
 class HeartbeatRequest(BaseModel):
     lease_token: str = Field(min_length=20, max_length=100)
+
+
+class InvalidateRequest(BaseModel):
+    reason: str = Field(min_length=20, max_length=500)
+
+
+@router.post("/runs/{run_id}/invalidate")
+def invalidate(run_id: str, request: InvalidateRequest, user=Depends(owner)):
+    try:
+        return service.invalidate_unanalyzed_run(
+            runtime(), user, run_id, request.reason
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
 
 
 @router.post("/credentials")

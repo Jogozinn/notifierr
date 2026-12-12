@@ -58,6 +58,9 @@ def snapshot():
 
 def result():
     return {
+        "analysis_status": "completed",
+        "input_digest": intel.review_digest(snapshot()),
+        "analyzed_record_count": 1,
         "daily_conclusion": "The cracked-screen handset merits a targeted review of missing screen-cost evidence; positive estimates alone do not establish a missed purchase.",
         "findings": [
             {
@@ -115,7 +118,11 @@ def test_run_lease_completion_cursor_and_finding_history(runtime, monkeypatch):
     changed["records"][0]["content_hash"] = "h2"
     monkeypatch.setattr(intel, "build_snapshot", lambda *_: changed)
     third = intel.start_run(r, user, "third", "supported-model")
-    intel.finish_run(r, user, third["run_id"], third["lease_token"], result=result())
+    changed_result = result()
+    changed_result["input_digest"] = intel.review_digest(changed)
+    intel.finish_run(
+        r, user, third["run_id"], third["lease_token"], result=changed_result
+    )
     finding = intel.finding_rows(r.storage, user["id"])[0]
     assert finding["status"] == "developing" and finding["revision"] == 2
 
@@ -382,6 +389,7 @@ def test_prior_markdown_conclusion_is_imported_as_previously_reported(
         r, user, "legacy-history", "supported-model", historical_context=context
     )
     analysis = result()
+    analysis["input_digest"] = intel.review_digest(evidence)
     analysis["findings"][0].update(
         listing_ids=["v1|123|0"], prior_report="2026-12-04.md"
     )
@@ -435,3 +443,65 @@ def test_report_detail_is_user_scoped_and_list_is_compact(runtime):
         == "private"
     )
     assert client.get("/intelligence/reports/other", headers=headers).status_code == 404
+
+
+def test_declined_analysis_cannot_advance_cursor_or_claim_health(runtime, monkeypatch):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "declined-analysis", "supported-model")
+    declined = result()
+    declined.update(
+        analysis_status="failed",
+        analyzed_record_count=0,
+        findings=[],
+        daily_conclusion="The review could not be completed because the environment blocked reading the supplied evidence. No conclusions are supported.",
+    )
+    answer = intel.finish_run(
+        r, user, run["run_id"], run["lease_token"], result=declined
+    )
+    assert answer["status"] == "failed"
+    assert not intel.rows(r.storage, "SELECT * FROM intelligence_evidence")
+    assert intel.health(r.storage, user["id"])["last_success_at"] is None
+
+
+def test_wrong_evidence_acknowledgement_is_rejected(runtime, monkeypatch):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "wrong-digest", "supported-model")
+    bad = result()
+    bad["input_digest"] = "0" * 64
+    with pytest.raises(ValueError, match="acknowledgement"):
+        intel.finish_run(r, user, run["run_id"], run["lease_token"], result=bad)
+    assert not intel.rows(r.storage, "SELECT * FROM intelligence_evidence")
+
+
+def test_owner_can_invalidate_false_completion_without_removing_history(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "false-completion", "supported-model")
+    empty = result()
+    empty["findings"] = []
+    intel.finish_run(r, user, run["run_id"], run["lease_token"], result=empty)
+    correction = intel.invalidate_unanalyzed_run(
+        r, user, run["run_id"], "Execution blocked before any input was read"
+    )
+    assert correction["evidence_requeued"] == 1
+    assert intel.health(r.storage, user["id"])["last_success_at"] is None
+    row = intel.rows(r.storage, "SELECT * FROM intelligence_evidence")[0]
+    assert row["content_hash"] == "invalidated-unreviewed"
+    assert row["observed_at"].startswith("1970")
+    assert intel.rows(r.storage, "SELECT * FROM intelligence_runs")[0]["result_json"]
+
+
+def test_inline_evidence_uses_parent_calculations_and_keeps_all_selected_records():
+    from backend.scripts.intelligence_review import inline_evidence
+
+    supplied = snapshot()
+    supplied["records"][0]["evidence"]["raw_description"] = "x" * 3000
+    context = inline_evidence(supplied)
+    assert len(context["records"]) == 1
+    assert context["python_summary"]["record_count"] == 1
+    assert context["python_summary"]["input_digest"] == intel.review_digest(supplied)
+    assert "EXCERPT" in context["records"][0]["evidence"]["raw_description"]
