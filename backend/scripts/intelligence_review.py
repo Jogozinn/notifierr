@@ -64,6 +64,28 @@ def inline_evidence(snapshot):
         for i, r in enumerate(traces)
         if r["item_id"] in eligible | selected_ids or i < 20
     ]
+    compact_traces = []
+    for row in chosen:
+        trace = row["trace"]
+        compact_traces.append(
+            {
+                "item_id": row["item_id"],
+                "scan_cycle_id": row["scan_cycle_id"],
+                "trace": {
+                    k: v
+                    for k, v in trace.items()
+                    if k in {"title", "alert_decision", "pricing", "verdict"}
+                }
+                | {
+                    "detected": {
+                        k: v
+                        for k, v in trace.get("detected", {}).items()
+                        if k
+                        not in {"description_signals", "detail_fetch_recovered_fields"}
+                    }
+                },
+            }
+        )
 
     def excerpts(value, key=""):
         if isinstance(value, dict):
@@ -76,7 +98,7 @@ def inline_evidence(snapshot):
             return value[:2000] + " [EXCERPT: remainder omitted]"
         return value
 
-    context = {**snapshot, "decision_traces_last_24h": chosen}
+    context = {**snapshot, "decision_traces_last_24h": compact_traces}
     # Earlier reports retain their supplied excerpts rather than the generic field bound.
     context["historical_context"] = snapshot.get("historical_context", [])
     context = excerpts({k: v for k, v in context.items() if k != "historical_context"})
