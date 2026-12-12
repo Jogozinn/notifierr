@@ -830,3 +830,364 @@ def test_daily_notable_change_survives_a_later_routine_recurrence(runtime, monke
         content["daily_discoveries"][0]["brief"]["impact"]
         == "An omitted repair threatens the margin."
     )
+
+
+def test_host_monitor_is_independent_and_recovers_without_claiming_ai_execution(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    now = datetime(2026, 12, 12, 5, tzinfo=timezone.utc)
+    monkeypatch.setattr(intel, "utcnow", lambda: now)
+    monkeypatch.setattr(r, "_decorate_dashboard_items", lambda *_: [])
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    payload = {"host_id": "windows:" + "a" * 32}
+    assert client.post("/intelligence/host-heartbeat", json=payload).status_code == 401
+    assert (
+        client.post(
+            "/intelligence/host-heartbeat", headers=headers, json=payload
+        ).json()["state"]
+        == "recent_contact"
+    )
+    assert intel.health(r.storage, user["id"])["last_success_at"] is None
+    later = now + timedelta(minutes=46)
+    assert intel.host_health(r.storage, user["id"], later)["state"] == "overdue"
+    asyncio.run(intel.housekeeping(r, now=later))
+    asyncio.run(intel.housekeeping(r, now=later))
+    notices = intel.rows(
+        r.storage,
+        "SELECT * FROM intelligence_notices WHERE event_key LIKE 'research-host-overdue:%'",
+    )
+    assert len(notices) == 1
+    monkeypatch.setattr(intel, "utcnow", lambda: later)
+    assert (
+        client.post(
+            "/intelligence/host-heartbeat", headers=headers, json=payload
+        ).json()["state"]
+        == "recent_contact"
+    )
+    assert intel.health(r.storage, user["id"])["last_success_at"] is None
+
+
+def test_live_host_contact_does_not_hide_failed_or_overdue_ai(runtime, monkeypatch):
+    r, user = runtime
+    initial = datetime(2026, 12, 12, 5, tzinfo=timezone.utc)
+    monkeypatch.setattr(intel, "utcnow", lambda: initial)
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    started = intel.start_run(r, user, "ai-before-outage", "supported-model")
+    intel.finish_run(
+        r, user, started["run_id"], started["lease_token"], result=result()
+    )
+    later = initial + timedelta(hours=9)
+    r.storage.acquire_worker_lease(
+        "intelligence-host:" + str(user["id"]),
+        "windows:" + "b" * 32,
+        hostname="test-host",
+        process_id=0,
+        now=later.isoformat(),
+        expires_at=(later + timedelta(minutes=45)).isoformat(),
+    )
+    health = intel.health(r.storage, user["id"], later)
+    assert health["host"]["state"] == "recent_contact"
+    assert health["state"] == "stale"
+
+
+def test_validation_is_owner_only_durable_and_does_not_advance_research_cursor(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "hypothesis-to-validate", "supported-model")
+    intel.finish_run(r, user, run["run_id"], run["lease_token"], result=result())
+    finding = intel.finding_rows(r.storage, user["id"])[0]
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    scoped = client.post("/intelligence/credentials", headers=headers).json()["token"]
+    payload = {
+        "outcome": "qualified",
+        "evidence": "The positive cash floor and negative reserve-adjusted floor use different explicitly identified calculation bases.",
+        "recommendation": "Label the reserve-adjusted decision basis before changing any thresholds.",
+        "regression_test": "Replay the same values and verify arithmetic is unchanged while the explanation names the reserve.",
+        "listing_ids": ["item-1"],
+        "code_references": ["backend/scorer.py:_manual_review_reasons"],
+        "replay_digest": "a" * 64,
+    }
+    path = "/intelligence/findings/" + finding["id"] + "/validation"
+    assert (
+        client.post(
+            path, headers={"X-Notifierr-Intelligence-Token": scoped}, json=payload
+        ).status_code
+        == 401
+    )
+    cursor = intel.rows(r.storage, "SELECT * FROM intelligence_evidence")
+    success = intel.health(r.storage, user["id"])["last_success_at"]
+    assert client.post(path, headers=headers, json=payload).json()["recorded"]
+    assert not client.post(path, headers=headers, json=payload).json()["recorded"]
+    annotated = intel.finding_rows(r.storage, user["id"])[0]
+    assert annotated["finding"]["research_validation"]["outcome"] == "qualified"
+    assert annotated["finding"]["evidence"] == result()["findings"][0]["evidence"]
+    assert intel.rows(r.storage, "SELECT * FROM intelligence_evidence") == cursor
+    assert intel.health(r.storage, user["id"])["last_success_at"] == success
+    assert (
+        len(
+            client.get(
+                "/intelligence/findings/" + finding["id"] + "/history", headers=headers
+            ).json()["history"]
+        )
+        == 2
+    )
+
+
+def test_replay_export_freezes_only_scoped_source_and_nonsecret_context(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "replay-export-source", "supported-model")
+    intel.finish_run(r, user, run["run_id"], run["lease_token"], result=result())
+    monkeypatch.setattr(
+        r,
+        "_item_detail_payload",
+        lambda *_: {
+            "item": {
+                "item_id": "item-1",
+                "title": "iPhone 13 128GB Cracked Screen",
+                "raw_description": "Phone included.",
+                "price": 30,
+                "shipping": 0,
+                "total_cost": 30,
+                "user_note": "private note excluded",
+            }
+        },
+    )
+    monkeypatch.setattr(
+        r.storage,
+        "list_decision_traces_for_item",
+        lambda *args, **kwargs: [
+            {"user_id": user["id"], "trace": {"owned": True}},
+            {"user_id": 999, "trace": {"private": "other-user"}},
+        ],
+    )
+    monkeypatch.setattr(
+        r,
+        "_build_user_pricing_context",
+        lambda *_: SimpleNamespace(repair_values={}, resale_research={}),
+    )
+    resolved = SimpleNamespace(
+        min_score_to_alert=70,
+        min_profit_to_alert=75,
+        risky_score_range=(35, 69.99),
+        max_alert_item_age_minutes=180,
+        notification_settings={"_resolved_webhook_url": "secret-sentinel"},
+    )
+    monkeypatch.setattr(r, "_resolve_effective_user_settings", lambda *_: resolved)
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    assert client.get("/intelligence/replay-export").status_code == 401
+    response = client.get("/intelligence/replay-export", headers=headers)
+    assert response.status_code == 200
+    exported = response.json()
+    assert len(exported["cases"]) == 1
+    assert exported["cases"][0]["historical_decisions"] == [
+        {"user_id": user["id"], "trace": {"owned": True}}
+    ]
+    assert (
+        "secret-sentinel" not in response.text
+        and "private note" not in response.text
+        and "other-user" not in response.text
+    )
+
+
+def test_search_overlap_uses_actual_returned_sets_and_excludes_other_users(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    other = r.storage.create_user(
+        email="other-query-owner@example.test",
+        password_hash="unused",
+        baseline_keywords=[],
+    )
+    monkeypatch.setattr(r, "ROTATING_SEARCH_MODELS", ("iPhone 13",))
+    monkeypatch.setattr(r, "ROTATING_SEARCH_PHRASES", ("bad battery",))
+    for ident, uid in [
+        ("common", user["id"]),
+        ("narrow-only", user["id"]),
+        ("private", other["id"]),
+    ]:
+        r.storage.upsert_user_item(
+            uid,
+            {
+                "item_id": ident,
+                "title": "Apple iPhone 13 128GB Cracked Screen",
+                "price": 30,
+                "shipping": 0,
+                "total_cost": 30,
+                "condition": "Used",
+                "raw_description": "Phone included.",
+                "score": 50,
+                "status": "risky",
+                "model": "iPhone 13",
+            },
+        )
+    run = r.storage.create_shared_scan_run(
+        mode="test", triggered_by_user_id=user["id"], active_users=1, unique_searches=3
+    )
+    for keyword, ids in [
+        ("broad", ["common"]),
+        ("iPhone 13 bad battery", ["common", "narrow-only", "private"]),
+        ("private-user-query", ["common"]),
+    ]:
+        search = r.storage.record_shared_scan_search(
+            run,
+            search_signature=keyword,
+            keyword=keyword,
+            limit_value=25,
+            sort_order="newlyListed",
+            marketplace_id="EBAY_US",
+            subscribed_user_count=1,
+            items_returned=len(ids),
+        )
+        r.storage.record_shared_scan_results(search, ids)
+    now = intel.utcnow()
+    summary = intel.search_research_context(
+        r,
+        user["id"],
+        ["broad"],
+        (now - timedelta(days=1)).isoformat(),
+        (now + timedelta(seconds=1)).isoformat(),
+    )
+    queries = {q["keyword"]: q for q in summary["queries"]}
+    assert set(queries) == {"broad", "iPhone 13 bad battery"}
+    assert queries["broad"]["observed_only_for_this_query"] == 0
+    assert queries["iPhone 13 bad battery"]["observed_only_for_this_query"] == 1
+    assert queries["iPhone 13 bad battery"]["observed_distinct_owner_listings"] == 2
+    assert summary["observed_distinct_owner_listings"] == 2
+    assert not summary["truncated"]
+
+
+def test_operational_checkpoints_do_not_replace_elapsed_history_with_a_clock(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    start = datetime(2026, 12, 12, 5, tzinfo=timezone.utc)
+    r.storage.acquire_worker_lease(
+        "intelligence-host:" + str(user["id"]),
+        "windows:" + "a" * 32,
+        hostname="test",
+        process_id=0,
+        now=start.isoformat(),
+        expires_at=(start + timedelta(minutes=45)).isoformat(),
+    )
+    later = start + timedelta(hours=25)
+    monkeypatch.setattr(
+        r.storage,
+        "list_scan_cycles",
+        lambda **kwargs: [
+            {
+                "mode": "manual",
+                "status": "completed",
+                "started_at": start.isoformat(),
+                "finished_at": later.isoformat(),
+            }
+        ],
+    )
+    result = intel.operational_checkpoints(r.storage, user["id"], later)
+    assert result["soak"]["state"] == "insufficient_history"
+    assert result["soak"]["background_cycles"] == 0
+    assert result["daily"]["phone_display_verified"] is False
+
+
+def test_natural_daily_checkpoint_excludes_operator_preview_and_records_once(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    now = datetime(2026, 12, 12, 13, 1, tzinfo=timezone.utc)
+    for key in ["report-verification:preview", "daily:2026-12-12"]:
+        intel.write(
+            r.storage,
+            "INSERT INTO intelligence_notices (id,user_id,event_key,channel,status,payload_json,next_attempt_at,created_at,updated_at) VALUES (?,?,?,'push:4','accepted','{}',?,?,?)",
+            (key, user["id"], key, now.isoformat(), now.isoformat(), now.isoformat()),
+        )
+    result = intel.operational_checkpoints(r.storage, user["id"], now)
+    assert result["daily"]["state"] == "verified_provider_dispatch"
+    intel.record_operational_checkpoints(r, user["id"], now)
+    intel.record_operational_checkpoints(r, user["id"], now)
+    assert (
+        len(
+            intel.rows(
+                r.storage,
+                "SELECT * FROM intelligence_notices WHERE event_key LIKE 'checkpoint:daily:%'",
+            )
+        )
+        == 1
+    )
+    intel.write(
+        r.storage, "DELETE FROM intelligence_notices WHERE event_key='daily:2026-12-12'"
+    )
+    assert (
+        intel.operational_checkpoints(r.storage, user["id"], now)["daily"]["state"]
+        == "awaiting_dispatch"
+    )
+
+
+def test_soak_requires_real_background_span_and_four_distinct_scheduled_slots(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    start = datetime(2026, 12, 12, 5, tzinfo=timezone.utc)
+    r.storage.acquire_worker_lease(
+        "intelligence-host:" + str(user["id"]),
+        "windows:" + "a" * 32,
+        hostname="test",
+        process_id=0,
+        now=start.isoformat(),
+        expires_at=(start + timedelta(minutes=45)).isoformat(),
+    )
+    cycles = [
+        {
+            "mode": "shared_background",
+            "status": "completed",
+            "started_at": (start + timedelta(minutes=10 * i)).isoformat(),
+            "finished_at": (start + timedelta(minutes=10 * i, seconds=30)).isoformat(),
+        }
+        for i in range(145)
+    ]
+    monkeypatch.setattr(r.storage, "list_scan_cycles", lambda **kwargs: cycles)
+    end = start + timedelta(hours=24, minutes=1)
+    assert (
+        intel.operational_checkpoints(r.storage, user["id"], end)["soak"]["state"]
+        == "attention_required"
+    )
+    for index, key in enumerate(
+        ["2026-12-12-1", "2026-12-12-2", "2026-12-12-3", "2026-12-13-0"]
+    ):
+        at = (start + timedelta(hours=5 + 6 * index)).isoformat()
+        intel.write(
+            r.storage,
+            "INSERT INTO intelligence_runs (id,user_id,request_key,model,status,started_at,heartbeat_at,finished_at,evidence_json,result_json,error,lease_token) VALUES (?,?,?,'test','completed',?,?,?,'{}','{}','','test-token')",
+            (key, user["id"], key, at, at, at),
+        )
+    assert (
+        intel.operational_checkpoints(r.storage, user["id"], end)["soak"]["state"]
+        == "verified_execution_history"
+    )
+    assert (
+        intel.operational_checkpoints(
+            r.storage, user["id"], start + timedelta(hours=23)
+        )["soak"]["state"]
+        == "pending_time"
+    )
+    cycles[40]["status"] = "failed"
+    assert (
+        intel.operational_checkpoints(r.storage, user["id"], end)["soak"]["state"]
+        == "attention_required"
+    )

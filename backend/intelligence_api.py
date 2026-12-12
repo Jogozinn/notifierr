@@ -123,6 +123,201 @@ class HeartbeatRequest(BaseModel):
     lease_token: str = Field(min_length=20, max_length=100)
 
 
+class HostContact(BaseModel):
+    host_id: str = Field(pattern=r"^windows:[a-f0-9]{16,64}$")
+
+
+@router.post("/host-heartbeat")
+def host_heartbeat(request: HostContact, user=Depends(researcher)):
+    r, now = runtime(), service.utcnow()
+    accepted = r.storage.acquire_worker_lease(
+        f"intelligence-host:{int(user['id'])}",
+        request.host_id,
+        hostname="authenticated-windows-host",
+        process_id=0,
+        now=now.isoformat(),
+        expires_at=(now + timedelta(seconds=service.HOST_CONTACT_SECONDS)).isoformat(),
+    )
+    if not accepted:
+        raise HTTPException(409, "Another host currently owns this heartbeat")
+    return service.host_health(r.storage, user["id"], now)
+
+
+class FindingValidation(BaseModel):
+    outcome: Literal["confirmed", "qualified", "not_reproduced", "unresolved"]
+    evidence: str = Field(min_length=40, max_length=6000)
+    recommendation: str = Field(min_length=15, max_length=3000)
+    regression_test: str = Field(min_length=15, max_length=3000)
+    listing_ids: list[str] = Field(max_length=50)
+    code_references: list[str] = Field(max_length=30)
+    replay_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+@router.post("/findings/{finding_id}/validation")
+def validate_finding(finding_id: str, request: FindingValidation, user=Depends(owner)):
+    r, uid = runtime(), int(user["id"])
+    found = service.rows(
+        r.storage,
+        "SELECT * FROM intelligence_findings WHERE id=? AND user_id=?",
+        (finding_id, uid),
+    )
+    if not found:
+        raise HTTPException(404, "Discovery unavailable")
+    lineage = service.rows(
+        r.storage,
+        "SELECT run_id FROM intelligence_finding_events WHERE finding_id=? AND user_id=? ORDER BY created_at DESC LIMIT 1",
+        (finding_id, uid),
+    )
+    if not lineage:
+        raise HTTPException(409, "Finding has no research lineage")
+    validation = {
+        **request.model_dump(),
+        "actor": "owner-authorized interactive Codex validation",
+        "production_scoring_changed": False,
+    }
+    event_id = service.evidence_hash(
+        {"user": uid, "finding": finding_id, "validation": validation}
+    )[:32]
+    finding = json.loads(found[0]["payload_json"])
+    payload = {
+        **finding,
+        "evidence": request.evidence,
+        "recommendation": request.recommendation,
+        "regression_test": request.regression_test,
+        "listing_ids": request.listing_ids,
+        "research_validation": validation,
+    }
+    inserted = service.write(
+        r.storage,
+        "INSERT INTO intelligence_finding_events (id,user_id,finding_id,run_id,change,payload_json,created_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+        (
+            event_id,
+            uid,
+            finding_id,
+            lineage[0]["run_id"],
+            "validation_" + request.outcome,
+            service.dump(payload),
+            service.utcnow().isoformat(),
+        ),
+    )
+    return {
+        "id": event_id,
+        "recorded": bool(inserted),
+        "outcome": request.outcome,
+        "production_scoring_changed": False,
+    }
+
+
+@router.get("/replay-export")
+def replay_export(
+    extra_ids: list[str] = Query(default=[], max_length=30), user=Depends(researcher)
+):
+    """Freeze actual stored input/context. Candidate evaluation stays offline."""
+    from .profitability import planning_settings
+    from .research_replay import frozen_case, source_fingerprints
+
+    r, uid, now = runtime(), int(user["id"]), service.utcnow()
+    journal = service.finding_rows(r.storage, uid, 200)
+    lineage = service.rows(
+        r.storage,
+        "SELECT finding_id,payload_json FROM intelligence_finding_events WHERE user_id=? ORDER BY created_at DESC LIMIT 1500",
+        (uid,),
+    )
+    keys = {f["id"]: f["finding_key"] for f in journal}
+    ids = {}
+    for event in lineage:
+        for ident in json.loads(event["payload_json"]).get("listing_ids", []):
+            ids.setdefault(ident, set()).add(
+                keys.get(event["finding_id"], "historical")
+            )
+    for ident in extra_ids:
+        ids.setdefault(ident, set()).add("counterexample_control")
+    resolved = r._resolve_effective_user_settings(user)
+    context = r._build_user_pricing_context(uid)
+    captured = []
+    unavailable = []
+    for ident in sorted(ids)[:150]:
+        try:
+            item = r._item_detail_payload(user, ident)["item"]
+        except HTTPException as exc:
+            if exc.status_code != 404:
+                raise
+            unavailable.append(ident)
+            continue
+        traces = [
+            t
+            for t in r.storage.list_decision_traces_for_item(ident, limit=100)
+            if int(t.get("user_id") or 0) == uid
+        ][:10]
+        captured.append(
+            frozen_case(
+                item,
+                finding_keys=sorted(ids[ident]),
+                traces=traces,
+                captured_at=now.isoformat(),
+                uncertainties=[
+                    "Current stored input may differ from historical trace inputs; historical exact-input replay is not claimed"
+                ],
+            )
+        )
+    safe_notification = {
+        k: resolved.notification_settings.get(k)
+        for k in (
+            "gem_min_expected_profit",
+            "profitable_min_expected_profit",
+            "review_min_expected_profit",
+            "review_min_upside_profit",
+            "gem_min_roi",
+            "profitable_min_roi",
+            "review_min_roi",
+            "max_listing_age_minutes",
+        )
+    }
+    return {
+        "schema": 1,
+        "captured_at": now.isoformat(),
+        "implementation_at_capture": source_fingerprints(),
+        "context": {
+            "repair": context.repair_values,
+            "resale": context.resale_research,
+            "rules": r.scoring_rules,
+            "planning": planning_settings(),
+            "settings": {
+                "min_score_to_alert": resolved.min_score_to_alert,
+                "min_profit_to_alert": resolved.min_profit_to_alert,
+                "risky_score_min": resolved.risky_score_range[0],
+                "risky_score_max": resolved.risky_score_range[1],
+                "max_alert_item_age_minutes": resolved.max_alert_item_age_minutes,
+            },
+            "notification_settings": safe_notification,
+        },
+        "cases": captured,
+        "coverage": {
+            "referenced_ids": len(ids),
+            "export_limit": 150,
+            "deferred_ids": max(0, len(ids) - 150),
+            "unavailable_ids": unavailable,
+            "trace_limit_per_listing": 10,
+        },
+        "operational_evidence": {
+            "current": service.current_operational_context(r, user),
+            "last_24_hours": service.operational_summary(r.storage, uid, now),
+            "search_coverage": service.search_research_context(
+                r,
+                uid,
+                getattr(resolved, "keywords", []),
+                (now - timedelta(hours=24)).isoformat(),
+                now.isoformat(),
+            ),
+        },
+    }
+
+
+@router.get("/checkpoints")
+def checkpoints(user=Depends(researcher)):
+    return service.operational_checkpoints(runtime().storage, user["id"])
+
+
 class InvalidateRequest(BaseModel):
     reason: str = Field(min_length=20, max_length=500)
 

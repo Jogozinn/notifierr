@@ -21,6 +21,7 @@ from .intelligence_presentation import (
 )
 
 LEASE_SECONDS = 2700
+HOST_CONTACT_SECONDS = 2700
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -68,7 +69,7 @@ def public_run(row):
 
 
 def finding_rows(storage, user_id, limit=200):
-    return [
+    records = [
         {**r, "finding": json.loads(r["payload_json"])}
         for r in rows(
             storage,
@@ -76,6 +77,194 @@ def finding_rows(storage, user_id, limit=200):
             (user_id, limit),
         )
     ]
+    validations = rows(
+        storage,
+        "SELECT finding_id,payload_json,created_at FROM intelligence_finding_events WHERE user_id=? AND change LIKE 'validation_%' ORDER BY created_at DESC LIMIT 500",
+        (user_id,),
+    )
+    latest = {}
+    for event in validations:
+        latest.setdefault(
+            event["finding_id"],
+            json.loads(event["payload_json"]).get("research_validation"),
+        )
+    for record in records:
+        if latest.get(record["id"]):
+            record["finding"]["research_validation"] = latest[record["id"]]
+    return records
+
+
+def host_health(storage, user_id, now=None):
+    now = now or utcnow()
+    contact = storage.get_worker_lease(f"intelligence-host:{int(user_id)}")
+    last = parse(contact["heartbeat_at"]) if contact else None
+    overdue = bool(last and (now - last).total_seconds() >= HOST_CONTACT_SECONDS)
+    return {
+        "state": "overdue"
+        if overdue
+        else "recent_contact"
+        if last
+        else "not_configured",
+        "last_contact_at": last.isoformat() if last else None,
+        "overdue_after_seconds": HOST_CONTACT_SECONDS,
+        "expected_interval_seconds": 900,
+        "monitored_by": "hosted scanner; independent of Windows",
+        "interpretation": "Recent authenticated contact is observed, not continuous host uptime. Missing contact can mean sleep, connectivity or task failure.",
+    }
+
+
+def operational_checkpoints(storage, user_id, now=None):
+    """Evaluate persisted execution history, never a simulated passage of time."""
+    now = now or utcnow()
+    uid = int(user_id)
+    local = now.astimezone(EASTERN)
+    day = local.date().isoformat()
+    due = local.replace(hour=8, minute=0, second=0, microsecond=0)
+    daily = rows(
+        storage,
+        "SELECT event_key,channel,status,created_at,updated_at FROM intelligence_notices WHERE user_id=? AND event_key=? AND channel LIKE 'push:%'",
+        (uid, "daily:" + day),
+    )
+    accepted = [
+        n
+        for n in daily
+        if n["status"] == "accepted"
+        and parse(n["created_at"]) >= due
+        and parse(n["updated_at"]) >= due
+    ]
+    daily_state = (
+        "verified_provider_dispatch"
+        if accepted and (parse(accepted[0]["updated_at"]) - due).total_seconds() <= 1260
+        else "late_provider_dispatch"
+        if accepted
+        else "pending_time"
+        if local < due
+        else "awaiting_dispatch"
+    )
+    daily_result = {
+        "state": daily_state,
+        "report_day": day,
+        "due_at": due.isoformat(),
+        "accepted_at": accepted[0]["updated_at"] if accepted else None,
+        "phone_display_verified": False,
+        "basis": "Persisted daily:<Eastern date> push notice; operator preview notices are excluded",
+    }
+    host = storage.get_worker_lease(f"intelligence-host:{uid}")
+    baseline = parse(host["acquired_at"]) if host else None
+    soak = {
+        "state": "not_started" if not baseline else "pending_history",
+        "baseline_at": baseline.isoformat() if baseline else None,
+        "required_observed_hours": 24,
+    }
+    if baseline:
+        cycles = sorted(
+            [
+                c
+                for c in storage.list_scan_cycles(limit=500)
+                if c.get("mode") in {"shared_background", "local_background"}
+                and c.get("started_at")
+                and baseline <= parse(c["started_at"]) <= now
+            ],
+            key=lambda c: c["started_at"],
+        )
+        finished = [
+            c for c in cycles if c.get("finished_at") and parse(c["finished_at"]) <= now
+        ]
+        first = parse(cycles[0]["started_at"]) if cycles else None
+        last = parse(finished[-1]["finished_at"]) if finished else None
+        gaps = [
+            (parse(b["started_at"]) - parse(a["started_at"])).total_seconds()
+            for a, b in zip(cycles, cycles[1:])
+        ]
+        duration = (last - first).total_seconds() if first and last else 0
+        failed = sum(c.get("status") not in {"completed", "started"} for c in cycles)
+        executions = rows(
+            storage,
+            "SELECT request_key,status,started_at,finished_at FROM intelligence_runs WHERE user_id=? AND started_at>=? AND started_at<=? AND finished_at<=? ORDER BY started_at",
+            (uid, baseline.isoformat(), now.isoformat(), now.isoformat()),
+        )
+        scheduled_slots = {
+            re.match(
+                r"^(\d{4}-\d\d-\d\d-[0-3])(?::retry:[a-f0-9]+)*$", r["request_key"]
+            ).group(1)
+            for r in executions
+            if r["status"] in {"completed", "no_changes"}
+            and re.match(
+                r"^(\d{4}-\d\d-\d\d-[0-3])(?::retry:[a-f0-9]+)*$", r["request_key"]
+            )
+        }
+        elapsed = (now - baseline).total_seconds()
+        complete_history = bool(
+            first
+            and last
+            and elapsed >= 86400
+            and duration >= 86400
+            and (first - baseline).total_seconds() <= 1260
+        )
+        state = (
+            "pending_time"
+            if elapsed < 86400
+            else "insufficient_history"
+            if not complete_history
+            else "attention_required"
+            if failed or max(gaps, default=0) > 1260 or len(scheduled_slots) < 4
+            else "verified_execution_history"
+        )
+        soak.update(
+            state=state,
+            first_observed_cycle_at=first.isoformat() if first else None,
+            last_observed_cycle_at=last.isoformat() if last else None,
+            observed_hours=round(duration / 3600, 3),
+            background_cycles=len(cycles),
+            failed_or_skipped_cycles=failed,
+            max_start_gap_seconds=max(gaps, default=0),
+            successful_scheduled_ai_slots=len(scheduled_slots),
+            history_limit=500,
+            interpretation="Background execution plus four distinct scheduled AI slots; manual scans/reviews do not substitute. This does not prove continuous phone display or uninterrupted host uptime.",
+        )
+    recorded = rows(
+        storage,
+        "SELECT event_key,payload_json,created_at FROM intelligence_notices WHERE user_id=? AND channel='in_app' AND event_key LIKE 'checkpoint:%' ORDER BY created_at DESC LIMIT 10",
+        (uid,),
+    )
+    return {
+        "observed_at": now.isoformat(),
+        "daily": daily_result,
+        "soak": soak,
+        "recorded": [
+            {
+                "event_key": r["event_key"],
+                "created_at": r["created_at"],
+                "evidence": json.loads(r["payload_json"]),
+            }
+            for r in recorded
+        ],
+    }
+
+
+def record_operational_checkpoints(runtime, uid, now):
+    checkpoint = operational_checkpoints(runtime.storage, uid, now)
+    for kind, condition in (
+        ("daily", "verified_provider_dispatch"),
+        ("soak", "verified_execution_history"),
+    ):
+        evidence = checkpoint[kind]
+        if evidence["state"] != condition:
+            continue
+        identity = evidence.get("report_day") or evidence["baseline_at"]
+        write(
+            runtime.storage,
+            "INSERT INTO intelligence_notices (id,user_id,event_key,channel,status,payload_json,next_attempt_at,created_at,updated_at) VALUES (?,?,?,'in_app','recorded',?,?,?,?) ON CONFLICT(user_id,event_key,channel) DO NOTHING",
+            (
+                uuid.uuid4().hex,
+                uid,
+                "checkpoint:" + kind + ":" + identity,
+                dump(evidence),
+                now.isoformat(),
+                now.isoformat(),
+                now.isoformat(),
+            ),
+        )
 
 
 def health(storage, user_id, now=None):
@@ -107,6 +296,7 @@ def health(storage, user_id, now=None):
         "last_success_at": last["finished_at"] if last else None,
         "latest_run": public_run(latest) if latest else None,
         "recent_runs": [public_run(r) for r in recent],
+        "host": host_health(storage, user_id, now),
     }
 
 
@@ -330,6 +520,9 @@ def build_snapshot(runtime, user, *, max_records=120, study_end=None):
         "decision_traces_last_24h": traces,
         "trace_audit": trace_audit,
         "search_yield": search_yield,
+        "search_coverage": search_research_context(
+            runtime, user_id, keywords, since, study_end.isoformat()
+        ),
         "configured_keywords": keywords,
         "delivery_evidence": delivery_evidence,
         "operations": operational_summary(storage, user_id, study_end),
@@ -353,6 +546,56 @@ def build_snapshot(runtime, user, *, max_records=120, study_end=None):
     }
 
 
+def search_research_context(runtime, uid, configured, since, until):
+    """Observe overlap in already-returned results; never issue extra marketplace searches."""
+    rotations = {
+        f"{model} {phrase}"
+        for model in getattr(runtime, "ROTATING_SEARCH_MODELS", ())
+        for phrase in getattr(runtime, "ROTATING_SEARCH_PHRASES", ())
+    }
+    all_allowed = sorted(set(configured) | rotations)
+    allowed = all_allowed[:400]
+    if not allowed:
+        return {"queries": [], "observed_result_limit": 10000, "truncated": False}
+    placeholders = ",".join("?" for _ in allowed)
+    observed = rows(
+        runtime.storage,
+        "SELECT DISTINCT s.keyword,r.marketplace_item_id FROM shared_scan_searches s JOIN shared_scan_results r ON r.scan_search_id=s.id JOIN marketplace_items m ON m.marketplace_item_id=r.marketplace_item_id AND m.marketplace=r.marketplace JOIN user_item_states u ON u.marketplace_item_id=m.id AND u.user_id=? WHERE s.created_at>=? AND s.created_at<=? AND s.keyword IN ("
+        + placeholders
+        + ") ORDER BY s.keyword,r.marketplace_item_id LIMIT 10001",
+        (uid, since, until, *allowed),
+    )
+    truncated = len(observed) > 10000
+    grouped = {}
+    for record in observed[:10000]:
+        grouped.setdefault(record["keyword"], set()).add(record["marketplace_item_id"])
+    summaries = []
+    for keyword, identifiers in grouped.items():
+        others = set().union(*(v for k, v in grouped.items() if k != keyword))
+        summaries.append(
+            {
+                "keyword": keyword,
+                "kind": "configured"
+                if keyword in configured
+                else "public_system_rotation",
+                "observed_distinct_owner_listings": len(identifiers),
+                "observed_only_for_this_query": len(identifiers - others),
+                "overlapping_owner_listings": len(identifiers & others),
+            }
+        )
+    return {
+        "queries": summaries,
+        "observed_distinct_owner_listings": len(set().union(*grouped.values()))
+        if grouped
+        else 0,
+        "observed_result_limit": 10000,
+        "truncated": truncated,
+        "allowed_query_limit": 400,
+        "deferred_query_names": max(0, len(all_allowed) - 400),
+        "scope": "Owner-associated results already returned by configured and public rotating queries. Query caps, retained-result coverage and timing constrain these observations; this is not marketplace recall or a counterfactual search-removal experiment.",
+    }
+
+
 def current_operational_context(runtime, user):
     """Current recovery evidence must accompany historical incident counts."""
     uid, now = int(user["id"]), utcnow()
@@ -370,6 +613,7 @@ def current_operational_context(runtime, user):
     return {
         "observed_at": now.isoformat(),
         "active_push_devices": active,
+        "research_host": host_health(runtime.storage, uid, now),
         "push_enabled": n.get("push_enabled", True),
         "push_reenrollment_required": bool(
             not active and any(d.get("invalidated_at") for d in devices)
@@ -1199,6 +1443,20 @@ async def housekeeping(runtime, now=None):
                     now,
                 )
         state = health(runtime.storage, uid, now)
+        if state["host"]["state"] == "overdue":
+            queue_notice(
+                runtime,
+                uid,
+                "research-host-overdue:" + state["host"]["last_contact_at"],
+                {
+                    "title": "Notifierr research host needs attention",
+                    "body": "No host heartbeat for 45 minutes. The PC may be asleep, offline or its task stopped. Hosted scanning continues; research may become overdue.",
+                    "url": "/?intelligence=1",
+                    "tag": "notifierr-research-host",
+                    "tier": "SYSTEM",
+                },
+                now,
+            )
         if state["state"] in {"stale", "degraded"}:
             queue_notice(
                 runtime,
@@ -1237,4 +1495,5 @@ async def housekeeping(runtime, now=None):
                 now,
             )
         queue_daily_report(runtime, user, now)
+        record_operational_checkpoints(runtime, uid, now)
     await dispatch_notices(runtime, now)

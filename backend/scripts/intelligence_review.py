@@ -61,6 +61,13 @@ Lead the briefing and notification with the most important practical consequence
 terminology belong in Technical, unless an ongoing failure requires the owner's action.
 Use current_operations to distinguish resolved historical incidents from current actions. Do not recommend device renewal
 when an active enrollment and recent accepted dispatches show recovery. Historical skipped alerts are not current outages.
+Some prior findings include research_validation, and historical_context may include a technical engineering validation.
+Treat these as evidence about actual root causes, not deployment authorization. A passing candidate replay is not a deployed
+fix. Distinguish confirmed, qualified, not-reproduced and unresolved hypotheses; never resolve an issue merely because a
+candidate exists. Challenge the validation when fresh contrary evidence warrants it. Routine confirmations belong in the
+journal, not another discovery alert. Prioritize new market/condition/seller terminology, pricing disagreements, missed
+categories, search overlap and counterexamples. Asking prices and first-discovery search attribution are not sold comps or
+incremental recall. State unanswered research questions and the evidence needed to answer them instead of repeating defects.
 """
 
 
@@ -228,6 +235,18 @@ def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end
             }
             for p in sorted(history_dir.glob("*.md"))[-4:]
         ]
+        validation_report = (
+            Path(__file__).resolve().parents[2]
+            / "docs"
+            / "intelligence-effectiveness-technical-2026-12-12.md"
+        )
+        if validation_report.exists():
+            historical_context = historical_context[-3:] + [
+                {
+                    "name": validation_report.name,
+                    "content": validation_report.read_text(encoding="utf-8")[:20000],
+                }
+            ]
         base_key = key[:80]
         for _ in range(3):
             started = client.post(
