@@ -252,7 +252,7 @@ def test_management_lock_punctuation_and_ambiguous_power_counterexamples(
         ("Wi-Fi device only. Repair will not restore cellular service.", True),
         ("Bloated battery, booting loop issue. Functions unverified.", True),
         ("Phone powers on, but cannot be set up past the startup screen.", True),
-        ("The glass over one rear camera is broken.", True),
+        ("The glass over one rear camera is broken.", False),
         ("Factory unlocked. Cellular service works. Supports Wi-Fi 6.", False),
         ("AT&T carrier locked. No iCloud lock. Phone works.", False),
         ("Not Wi-Fi only. No boot loop. No cracked camera glass.", False),
@@ -280,3 +280,11 @@ def test_restricted_resale_and_unquoted_repairs_are_holds_not_invented_prices(
     if expected_hold:
         assert case["proposed"]["cash_profit"] is None
         assert not case["proposed"]["economic_eligibility"]["eligible"]
+    if "glass over" in description:
+        assert "camera_lens_cracked" in case["proposed"]["positive_flags"]
+        assert (
+            case["proposed"]["repair_known_subtotal"]
+            > case["current"]["repair_known_subtotal"]
+        )
+    if "No cracked camera glass" in description:
+        assert "camera_lens_cracked" not in case["proposed"]["positive_flags"]

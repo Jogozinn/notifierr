@@ -224,6 +224,7 @@ def configure(module, policies):
             "blacklisted",
             "bad_esn",
             "mdm_locked",
+            "camera_lens_cracked",
         }
         module._match_flags = lambda text, patterns: [
             f
@@ -276,6 +277,7 @@ def configure(module, policies):
             "charging_port_issue": r"\b(?:charging|charge)\s+port\s+(?:does\s+not|doesn't|will\s+not|won't)\s+(?:work|charge)\b|\bbad\s+(?:charging|charge)\s+port\b",
             "bad_battery": r"\bbattery.{0,22}(?:significantly\s+degraded|degraded|needs?\s+(?:a\s+)?replacement)\b|\b(?:battery\s*health|bh)\s*[:=]?\s*(?:[0-6]?\d|7\d)\s*%\b",
             "camera_fault": r"\bcamera.{0,20}(?:cloudy|focus\s+(?:issue|trouble)|not\s+focus)\b",
+            "camera_lens_cracked": r"\bglass\s+over\s+(?:one\s+)?(?:rear\s+)?camera\s+is\s+broken\b|\b(?:broken|cracked)\s+(?:rear[ -])?camera\s+(?:glass|cover)\b",
             "audio_issue": r"\bbad\s+audio\b|\b(?:speaker|earpiece)\s+(?:not\s+working|broken)\b",
         }
         module.POSITIVE_PATTERNS = {

@@ -13,11 +13,9 @@ from types import SimpleNamespace
 from .alerting import evaluate_alert_decision
 from .research_candidates import (
     POLICIES,
-    asserted,
     configure,
     context_states,
     isolated_scorer,
-    normalized,
 )
 from .research_identity import evidence_hash
 
@@ -202,17 +200,6 @@ def evaluate(module, listing, context, policies=()):
         holds.append(
             "At least one required repair lacks a price; known subtotal is not a complete repair estimate"
         )
-    if "repair_scope" in policies and asserted(
-        normalized(
-            str(fields.get("raw_description") or "")
-            + " "
-            + str(fields.get("title") or "")
-        ),
-        r"\bglass\s+over\s+(?:one\s+)?(?:rear\s+)?camera\s+is\s+broken\b|\b(?:broken|cracked)\s+(?:rear[ -])?camera\s+(?:glass|cover)\b",
-    ):
-        holds.append(
-            "Camera cover damage has no verified cover repair quote; a camera module price cannot substitute"
-        )
     usable_valuation = not holds and result.estimated_profit_available
     if holds:
         for decision in (economic, delivery):
@@ -237,6 +224,7 @@ def evaluate(module, listing, context, policies=()):
         "repair_known_subtotal": result.estimated_parts_cost,
         "repair_estimate_complete": bool(
             result.estimated_parts_cost_available
+            and not ("contextual_risks" in policies and states["startup"] != "unknown")
             and set(result.positive_flags).intersection(
                 module.ACTUAL_REPAIR_ISSUE_FLAGS
             )
