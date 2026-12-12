@@ -7,14 +7,14 @@ $taskSecret = (Get-Content -LiteralPath (Join-Path $taskConfigRoot 'intelligence
 $taskPython = Join-Path $taskRoot '.venv\Scripts\python.exe'
 $taskLogRoot = Join-Path $taskRoot 'audit\intelligence'
 New-Item -ItemType Directory -Path $taskLogRoot -Force | Out-Null
-$taskLog = Join-Path $taskLogRoot ('runner-{0}.log' -f (Get-Date -Format 'yyyy-MM-dd'))
+$taskLog = Join-Path $taskLogRoot ('runner-{0}-utf8.log' -f (Get-Date -Format 'yyyy-MM-dd'))
 $env:NOTIFIERR_API_URL = [string]$taskConfig.ApiUrl
 $env:NOTIFIERR_INTELLIGENCE_TOKEN = [System.Net.NetworkCredential]::new('', $taskSecret).Password
 Push-Location $taskRoot
 try {
     $taskArguments = @('-m', 'backend.scripts.intelligence_review', '--codex', [string]$taskConfig.CodexExe)
     if ($RequestKey) { $taskArguments += @('--request-key', $RequestKey) }
-    & $taskPython @taskArguments >> $taskLog 2>&1
+    & $taskPython @taskArguments 2>&1 | Out-File -FilePath $taskLog -Append -Encoding utf8 -Width 4096
     $taskExitCode = $LASTEXITCODE
     if ($taskExitCode -ne 0) { throw "Intelligence review failed (exit $taskExitCode). See $taskLog" }
 } finally {

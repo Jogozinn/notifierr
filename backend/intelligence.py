@@ -333,6 +333,7 @@ def build_snapshot(runtime, user, *, max_records=120, study_end=None):
         "configured_keywords": keywords,
         "delivery_evidence": delivery_evidence,
         "operations": operational_summary(storage, user_id, study_end),
+        "current_operations": current_operational_context(runtime, user),
         "coverage": {
             "current_records_available": len(current),
             "archive_records_available_bounded": len(archived),
@@ -349,6 +350,41 @@ def build_snapshot(runtime, user, *, max_records=120, study_end=None):
             "resale": runtime.resale_research,
             "rules": runtime.scoring_rules,
         },
+    }
+
+
+def current_operational_context(runtime, user):
+    """Current recovery evidence must accompany historical incident counts."""
+    uid, now = int(user["id"]), utcnow()
+    devices = runtime.storage.list_push_subscriptions(uid)
+    active = sum(bool(d.get("enabled")) for d in devices)
+    accepted = rows(
+        runtime.storage,
+        "SELECT MAX(created_at) AS last_at FROM push_delivery_attempts WHERE user_id=? AND status='accepted'",
+        (uid,),
+    )
+    cycle = runtime.storage.latest_successful_scan_cycle_for_modes(
+        ["shared_background", "local_background"]
+    )
+    n = runtime._resolve_effective_user_settings(user).notification_settings
+    return {
+        "observed_at": now.isoformat(),
+        "active_push_devices": active,
+        "push_enabled": n.get("push_enabled", True),
+        "push_reenrollment_required": bool(
+            not active and any(d.get("invalidated_at") for d in devices)
+        ),
+        "last_push_provider_acceptance_at": accepted[0]["last_at"]
+        if accepted
+        else None,
+        "provider_acceptance_is_phone_display_proof": False,
+        "discord_available": bool(
+            n.get("discord_enabled") and n.get("webhook_configured")
+        ),
+        "last_background_success_at": cycle.get("finished_at") if cycle else None,
+        "scanner_overdue": not cycle
+        or (now - parse(cycle["finished_at"])).total_seconds() > 1260,
+        "interpretation": "Historical skips are not evidence of a current outage. Do not ask to renew an enrolled working device solely because historical attempts failed. Accepted pushes demonstrate provider dispatch, not phone display.",
     }
 
 
@@ -912,22 +948,36 @@ def generate_report(runtime, user, *, now=None, refresh=False, force=False):
     )
     changes = rows(
         runtime.storage,
-        "SELECT finding_id,change,created_at FROM intelligence_finding_events WHERE user_id=? AND created_at>? AND created_at<=? ORDER BY created_at DESC LIMIT 500",
+        "SELECT finding_id,change,created_at,run_id,payload_json FROM intelligence_finding_events WHERE user_id=? AND created_at>? AND created_at<=? ORDER BY created_at DESC LIMIT 500",
         (uid, since, now.isoformat()),
     )
-    changed_ids = {
-        e["finding_id"] for e in changes if e["change"] in {"new", "developing"}
-    }
     journal = finding_rows(runtime.storage, uid, 200)
-    changed = [
-        r
-        for r in journal
-        if r["id"] in changed_ids
-        and r["status"] != "resolved"
-        and priority(r["finding"]) > 0
-    ]
-    changed.sort(
-        key=lambda r: (priority(r["finding"]), r["last_seen_at"]), reverse=True
+    current_findings = {r["id"]: r for r in journal}
+    notable = {}
+    for event in changes:
+        finding = json.loads(event["payload_json"])
+        current = current_findings.get(event["finding_id"])
+        if (
+            not current
+            or current["status"] == "resolved"
+            or event["change"] not in {"new", "developing"}
+            or not priority(finding)
+        ):
+            continue
+        previous_event = notable.get(event["finding_id"])
+        if previous_event and priority(previous_event["finding"]) >= priority(finding):
+            continue
+        notable[event["finding_id"]] = {
+            "id": event["finding_id"],
+            "finding": finding,
+            "source_run_id": event["run_id"],
+            "observed_at": event["created_at"],
+            "status": current["status"],
+        }
+    changed = sorted(
+        notable.values(),
+        key=lambda r: (priority(r["finding"]), r["observed_at"]),
+        reverse=True,
     )
     ai_health = health(runtime.storage, uid, now)
     opportunities = [
@@ -956,6 +1006,7 @@ def generate_report(runtime, user, *, now=None, refresh=False, force=False):
         ),
         "ai_health": ai_health,
         "operations": operational_summary(runtime.storage, uid, now),
+        "current_operations": current_operational_context(runtime, user),
         "coverage": analysis.get("coverage", {}),
         "briefing": analysis.get("briefing"),
         "analysis_run_id": latest[0]["id"] if latest else None,
@@ -965,7 +1016,8 @@ def generate_report(runtime, user, *, now=None, refresh=False, force=False):
                 **r["finding"],
                 "id": r["id"],
                 "status": r["status"],
-                "revision": r["revision"],
+                "source_run_id": r["source_run_id"],
+                "observed_at": r["observed_at"],
                 "brief": finding_brief(r["finding"]),
             }
             for r in changed[:3]

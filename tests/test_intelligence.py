@@ -680,12 +680,13 @@ def test_significant_discoveries_are_independent_deduplicated_and_prioritized(
     monkeypatch.setattr(intel, "build_snapshot", lambda *_: supplied)
     now = intel.utcnow()
 
-    def publish(key, significance="notable", material=False):
+    def publish(key, significance="notable", material=False, confidence="medium"):
         started = intel.start_run(r, user, key, "supported-model")
         analysis = result()
         analysis["input_digest"] = intel.review_digest(supplied)
         analysis["findings"][0].update(
             significance=significance,
+            confidence=confidence,
             material_change=material,
             notification_reason="A newly confirmed omitted repair changes the purchasing decision.",
         )
@@ -705,11 +706,18 @@ def test_significant_discoveries_are_independent_deduplicated_and_prioritized(
     ordinary = publish("ordinary-recurrence")
     intel.queue_discovery_notices(r, user["id"], ordinary, now + timedelta(hours=1))
     assert len(intel.rows(r.storage, "SELECT * FROM intelligence_notices")) == 1
+
     supplied["records"][0]["content_hash"] = "h3"
     escalation = publish("urgent-escalation", "urgent", True)
     # Urgent requires high confidence, not a merely medium-confidence hypothesis.
     intel.queue_discovery_notices(r, user["id"], escalation, now + timedelta(hours=2))
     assert len(intel.rows(r.storage, "SELECT * FROM intelligence_notices")) == 1
+
+    supplied["records"][0]["content_hash"] = "h4"
+    urgent = publish("high-confidence-escalation", "urgent", True, "high")
+    intel.queue_discovery_notices(r, user["id"], urgent, now + timedelta(hours=3))
+    intel.queue_discovery_notices(r, user["id"], urgent, now + timedelta(hours=4))
+    assert len(intel.rows(r.storage, "SELECT * FROM intelligence_notices")) == 2
 
 
 def test_research_detail_and_developments_are_user_scoped_and_hide_lease(
@@ -740,3 +748,31 @@ def test_research_detail_and_developments_are_user_scoped_and_hide_lease(
     assert (
         client.get("/intelligence/findings/other", headers=headers).status_code == 404
     )
+
+
+def test_current_health_context_distinguishes_recovery_from_historical_skips(runtime):
+    r, user = runtime
+    r.storage.upsert_push_subscription(
+        user_id=user["id"],
+        endpoint_hash="safe-test-hash",
+        endpoint="encrypted-endpoint",
+        p256dh="encrypted-key",
+        auth="encrypted-auth",
+        device_label="Test phone",
+    )
+    device = r.storage.list_push_subscriptions(user["id"])[0]
+    r.storage.record_push_delivery(
+        user_id=user["id"],
+        subscription_id=device["id"],
+        item_id=None,
+        scan_cycle_id=None,
+        notification_tier="TEST",
+        status="accepted",
+        provider_status=201,
+    )
+    context = intel.current_operational_context(r, user)
+    assert context["active_push_devices"] == 1
+    assert context["push_reenrollment_required"] is False
+    assert context["last_push_provider_acceptance_at"]
+    assert "encrypted-endpoint" not in json.dumps(context)
+    assert context["provider_acceptance_is_phone_display_proof"] is False

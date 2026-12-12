@@ -159,3 +159,17 @@ def test_subscription_endpoint_is_authenticated_and_encrypted(monkeypatch, tmp_p
     stored = storage.list_push_subscriptions(1)[0]
     assert stored["endpoint"].startswith("fernet:")
     assert "push.example.test" not in stored["endpoint"]
+
+def test_urgent_research_push_uses_existing_provider_priority_header(tmp_path):
+    storage=Storage(tmp_path/'urgent-research.sqlite3')
+    settings=_settings()
+    uid,_=_subscription(storage,settings)
+    calls=[]
+    def sender(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(status_code=201)
+    payload={'title':'Check repair scope','body':'A confirmed extra repair changes the decision.','url':'/?discovery=one','priority':'urgent'}
+    result=send_push_to_user(storage,settings,user_id=uid,item={},tier='DISCOVERY',notification_payload=payload,sender=sender)
+    assert result.accepted == 1
+    assert calls[0]['headers'] == {'Urgency':'high'}
+    assert json.loads(calls[0]['data'])['url'] == '/?discovery=one'
