@@ -37,6 +37,21 @@ def test_replay_is_deterministic_and_cannot_mutate_evidence_or_production(frozen
         replay(frozen, policies=["apply_to_production"])
 
 
+def test_frozen_fee_environment_ignores_local_overrides_without_mutation(
+    frozen, monkeypatch
+):
+    bundle = copy.deepcopy(frozen)
+    bundle["cases"] = bundle["cases"][:2]
+    bundle["context"]["scoring_environment"] = {"OUTBOUND_SHIPPING": "17"}
+    expected = replay(bundle)
+    monkeypatch.setenv("OUTBOUND_SHIPPING", "9999")
+    monkeypatch.setenv("SWAPPA_SELLER_FEE_RATE", "0.90")
+    assert replay(bundle) == expected
+    import os
+
+    assert os.getenv("OUTBOUND_SHIPPING") == "9999"
+
+
 def test_inventory_terms_do_not_create_faults_in_candidate(compared):
     case = compared["336938953514"]
     assert "motherboard" in case["current"]["hard_flags"]
@@ -229,3 +244,39 @@ def test_management_lock_punctuation_and_ambiguous_power_counterexamples(
     if "battery" in description:
         assert result["context_states"]["power"] == "battery_dead_ambiguous"
         assert not any("Seller says dead" in h for h in result["candidate_holds"])
+
+
+@pytest.mark.parametrize(
+    "description,expected_hold",
+    [
+        ("Wi-Fi device only. Repair will not restore cellular service.", True),
+        ("Bloated battery, booting loop issue. Functions unverified.", True),
+        ("Phone powers on, but cannot be set up past the startup screen.", True),
+        ("The glass over one rear camera is broken.", True),
+        ("Factory unlocked. Cellular service works. Supports Wi-Fi 6.", False),
+        ("AT&T carrier locked. No iCloud lock. Phone works.", False),
+        ("Not Wi-Fi only. No boot loop. No cracked camera glass.", False),
+    ],
+)
+def test_restricted_resale_and_unquoted_repairs_are_holds_not_invented_prices(
+    frozen, description, expected_hold
+):
+    bundle = copy.deepcopy(frozen)
+    bundle["cases"] = [
+        {
+            "listing": {
+                "item_id": "resale-restriction-control",
+                "title": "iPhone 13 128GB Cracked Screen",
+                "raw_description": description,
+                "condition": "Used",
+                "price": 30,
+                "shipping": 0,
+                "total_cost": 30,
+            }
+        }
+    ]
+    case = replay(bundle, policies=["contextual_risks", "repair_scope"])["cases"][0]
+    assert bool(case["proposed"]["candidate_holds"]) == expected_hold
+    if expected_hold:
+        assert case["proposed"]["cash_profit"] is None
+        assert not case["proposed"]["economic_eligibility"]["eligible"]

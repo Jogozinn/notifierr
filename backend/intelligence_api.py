@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import secrets
 from datetime import datetime, timedelta
 from typing import Annotated, Literal, Optional
@@ -214,6 +215,7 @@ def replay_export(
 ):
     """Freeze actual stored input/context. Candidate evaluation stays offline."""
     from .profitability import planning_settings
+    from .research_candidates import SCORING_ENVIRONMENT_KEYS
     from .research_replay import frozen_case, source_fingerprints
 
     r, uid, now = runtime(), int(user["id"]), service.utcnow()
@@ -282,6 +284,7 @@ def replay_export(
             "resale": context.resale_research,
             "rules": r.scoring_rules,
             "planning": planning_settings(),
+            "scoring_environment": {k: os.getenv(k) for k in SCORING_ENVIRONMENT_KEYS},
             "settings": {
                 "min_score_to_alert": resolved.min_score_to_alert,
                 "min_profit_to_alert": resolved.min_profit_to_alert,

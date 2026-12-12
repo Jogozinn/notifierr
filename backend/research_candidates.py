@@ -12,6 +12,16 @@ import re
 import sys
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
+
+SCORING_ENVIRONMENT_KEYS = (
+    "SWAPPA_SELLER_FEE_RATE",
+    "SWAPPA_BUYER_FEE_RATE",
+    "SWAPPA_PAYPAL_RATE",
+    "SWAPPA_PAYPAL_FIXED",
+    "RESALE_BUYER_TAX_RATE",
+    "OUTBOUND_SHIPPING",
+)
 
 POLICIES = (
     "contextual_risks",
@@ -23,7 +33,7 @@ POLICIES = (
 )
 
 
-def isolated_scorer(planning):
+def isolated_scorer(planning, environment=None):
     name = "backend._replay_" + uuid.uuid4().hex
     spec = importlib.util.spec_from_file_location(
         name, Path(__file__).with_name("scorer.py")
@@ -35,6 +45,14 @@ def isolated_scorer(planning):
     finally:
         sys.modules.pop(name, None)
     module.planning_settings = lambda: copy.deepcopy(planning)
+    frozen_environment = copy.deepcopy(environment or {})
+    module.os = SimpleNamespace(
+        getenv=lambda key, default=None: (
+            frozen_environment.get(key)
+            if frozen_environment.get(key) is not None
+            else default
+        )
+    )
     return module
 
 
@@ -108,6 +126,19 @@ def context_states(listing):
     esn_clear = asserted(text, r"\bclean\s+(?:es\.?n|imei)\b")
     esn_check = bool(re.search(r"\bcheck\s+(?:es\.?n|imei)\b", text))
     return {
+        "cellular": "reported_unusable"
+        if asserted(
+            text,
+            r"\bwi[ -]?fi\s+(?:device\s+)?only\b|\b(?:cannot|can't)\s+be\s+used\s+for\s+cellular\s+service\b|\bwill\s+not\s+work\s+for\s+calls",
+        )
+        else "unknown",
+        "startup": "boot_loop_reported"
+        if asserted(text, r"\bboot(?:ing)?[ -]+loop\b")
+        else "setup_unresolved"
+        if re.search(
+            r"\bcannot\s+be\s+set\s+up\s+past\s+the\s+startup\s+screen\b", text
+        )
+        else "unknown",
         "account_activation": "conflicting"
         if restricted and clear
         else "reported_restricted"

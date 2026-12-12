@@ -11,7 +11,14 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .alerting import evaluate_alert_decision
-from .research_candidates import POLICIES, configure, context_states, isolated_scorer
+from .research_candidates import (
+    POLICIES,
+    asserted,
+    configure,
+    context_states,
+    isolated_scorer,
+    normalized,
+)
 from .research_identity import evidence_hash
 
 INPUT_FIELDS = (
@@ -162,6 +169,14 @@ def evaluate(module, listing, context, policies=()):
     ).as_dict()
     holds = []
     states = context_states(fields)
+    if "contextual_risks" in policies and states["cellular"] == "reported_unusable":
+        holds.append(
+            "Seller reports unavailable cellular service; ordinary usable-handset resale is unsupported"
+        )
+    if "contextual_risks" in policies and states["startup"] != "unknown":
+        holds.append(
+            "Boot loop or unresolved setup is not proof of a working handset; diagnosis and resale require verification"
+        )
     if "contextual_risks" in policies and states["power"] == "ambiguous_dead":
         holds.append(
             "Seller says dead without a specific power diagnosis; verify the device state before valuation"
@@ -187,6 +202,17 @@ def evaluate(module, listing, context, policies=()):
         holds.append(
             "At least one required repair lacks a price; known subtotal is not a complete repair estimate"
         )
+    if "repair_scope" in policies and asserted(
+        normalized(
+            str(fields.get("raw_description") or "")
+            + " "
+            + str(fields.get("title") or "")
+        ),
+        r"\bglass\s+over\s+(?:one\s+)?(?:rear\s+)?camera\s+is\s+broken\b|\b(?:broken|cracked)\s+(?:rear[ -])?camera\s+(?:glass|cover)\b",
+    ):
+        holds.append(
+            "Camera cover damage has no verified cover repair quote; a camera module price cannot substitute"
+        )
     usable_valuation = not holds and result.estimated_profit_available
     if holds:
         for decision in (economic, delivery):
@@ -200,6 +226,7 @@ def evaluate(module, listing, context, policies=()):
             )
     reserve = result.risk_buffer
     summary = {
+        "score": result.score,
         "status": "review_hold" if holds else result.status,
         "model": result.model,
         "storage": result.storage_capacity,
@@ -265,8 +292,11 @@ def replay(bundle, *, policies=POLICIES):
         raise ValueError("Unsupported frozen replay schema")
     before = evidence_hash(bundle)
     context = bundle["context"]
-    baseline = isolated_scorer(context["planning"])
-    candidate = configure(isolated_scorer(context["planning"]), policies)
+    baseline = isolated_scorer(context["planning"], context.get("scoring_environment"))
+    candidate = configure(
+        isolated_scorer(context["planning"], context.get("scoring_environment")),
+        policies,
+    )
     cases = []
     for case in bundle["cases"]:
         listing = case["listing"]
