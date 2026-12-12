@@ -306,7 +306,11 @@ export function getStats() {
 export function getIntelligenceStatus() { return request("/intelligence/status"); }
 export function getIntelligenceReports() { return request("/intelligence/reports"); }
 export function getIntelligenceReport(id) { return request(`/intelligence/reports/${encodeURIComponent(id)}`); }
-export function getIntelligenceFindings() { return request("/intelligence/findings"); }
+export function getIntelligenceFindings() { return request("/intelligence/findings?limit=200"); }
+export function getIntelligenceFinding(id) { return request(`/intelligence/findings/${encodeURIComponent(id)}`); }
+export function getIntelligenceFindingHistory(id) { return request(`/intelligence/findings/${encodeURIComponent(id)}/history`); }
+export function getIntelligenceDevelopments() { return request("/intelligence/developments"); }
+export function getIntelligenceResearch(id) { return request(`/intelligence/runs/${encodeURIComponent(id)}`); }
 
 export function getPollingStatus() {
   return request("/admin/polling/status");

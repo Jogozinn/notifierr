@@ -1,0 +1,315 @@
+{
+  "id": "eaf7d1e939784af8ac1a55e67fb5882d",
+  "report_day": "2026-12-11",
+  "title": "Notifierr daily intelligence · 2026-12-11",
+  "created_at": "2026-12-12T04:10:55.459961+00:00",
+  "updated_at": "2026-12-12T04:28:41.697785+00:00",
+  "content": {
+    "ai_health": {
+      "last_success_at": "2026-12-12T04:28:07.198442+00:00",
+      "latest_run": {
+        "error": "",
+        "finished_at": "2026-12-12T04:28:07.198442+00:00",
+        "heartbeat_at": "2026-12-12T04:28:07.198442+00:00",
+        "id": "1a8718fa38494626a39bdc1583ef9ed1",
+        "model": "gpt-6.1-terra",
+        "started_at": "2026-12-12T04:23:25.258855+00:00",
+        "status": "completed"
+      },
+      "recent_runs": [
+        {
+          "error": "",
+          "finished_at": "2026-12-12T04:28:07.198442+00:00",
+          "heartbeat_at": "2026-12-12T04:28:07.198442+00:00",
+          "id": "1a8718fa38494626a39bdc1583ef9ed1",
+          "model": "gpt-6.1-terra",
+          "started_at": "2026-12-12T04:23:25.258855+00:00",
+          "status": "completed"
+        },
+        {
+          "error": "Owner invalidated false completion: Authenticated Codex execution was blocked before reading evidence. No AI analysis occurred; restore the derived evidence cursor and preserve failed output.",
+          "finished_at": "2026-12-12T04:14:23.507434+00:00",
+          "heartbeat_at": "2026-12-12T04:14:23.507434+00:00",
+          "id": "dcea7b4dcd004ce6b37882f113d78027",
+          "model": "gpt-6.1-terra",
+          "started_at": "2026-12-12T04:13:52.608421+00:00",
+          "status": "failed"
+        }
+      ],
+      "stale": false,
+      "state": "healthy"
+    },
+    "alert_investigation": "The deterministic audit reports 45 eligible scoring rows for 44 distinct listings; this is scoring eligibility, not a delivery count. Active 820469319026, 860225782127, and 287794064146 have eligible decisions and documented unsubscribed-device skips. Sold 206764253096 and 407427826005 had earlier eligible traces and skipped pushes, followed by unavailable cancellations; they are no longer present opportunities. By contrast, 407427837599 is ineligible because expected profit is below the review minimum, and 377725727579 is blocked by blacklisting and other recorded gates. A profitable, good, review, or alerted classification alone does not prove notification eligibility or delivery. The historical reports identified an apparent gap but lacked event-level causes; the present skip records add direct evidence for the subscription failure category.",
+    "analysis_completed_at": "2026-12-12T04:28:07.198442+00:00",
+    "conclusion": "Prioritize push-subscription delivery and extraction of repair scope before relying on alert rankings. Qualifying listings have documented skipped push events, while other apparent opportunities are correctly blocked by missing data, hard risks, or unavailability. The strongest current classification lead is a seller-template pattern that assigns motherboard risk and screen repair to descriptions that do not substantiate either conclusion. Its attractive estimates remain highly uncertain because the seller warns of significant, untested defects. Cracked-glass wording and additional charging-port, battery, and camera defects also need review. Counterevidence matters: the explicit motherboard, replacement-screen, lot, no-power, and blacklisted examples support retaining those protections.",
+    "coverage": {
+      "archive_limit": 2000,
+      "archive_records_available_bounded": 2000,
+      "changed_records": 2889,
+      "current_limit": 1500,
+      "current_records_available": 889,
+      "deferred_records": 2769,
+      "description_excerpt_limit": 4000,
+      "selected_records": 120,
+      "trace_limit": 1000
+    },
+    "findings": [
+      {
+        "confidence": "high",
+        "evidence": "The two box-only listings remain ambiguous even though their traces contain box_only component signals. 960301267172 says iPhone 13 and 11, lot 2, and 128246667341 names an iPhone 12 and X, but neither receives the lot hard flag. Historical 206757084367 appears to describe an OEM screen yet was treated as a whole phone and eligible for review; its $571.53 expected profit is a model artifact, not a present opportunity. Conversely, current 900164209400 is correctly rejected as a replacement screen.",
+        "finding_key": "component_and_lot_boundary",
+        "id": "8b3c01404ef04296b40acb84a8116602",
+        "kind": "data_quality",
+        "listing_ids": [
+          "v1|267870319352|0",
+          "v1|267870311730|0",
+          "v1|960301267172|0",
+          "v1|128246667341|0",
+          "v1|206757084367|0",
+          "v1|900164209400|0"
+        ],
+        "prior_report": "2026-12-04-211759.md",
+        "recommendation": "Propagate explicit box-only and multi-device signals to the item classification, with safeguards for a handset sold with its box. Review ambiguous OEM-screen titles as components unless handset evidence resolves them.",
+        "regression_test": "Test empty box, phone with box, lot 2, two named phones, replacement screen, and cracked-screen handset examples; prohibit single-phone resale valuation for confirmed lots and components.",
+        "revision": 1,
+        "status": "developing",
+        "title": "Box-only and mixed-phone lots escape explicit component or lot classification"
+      },
+      {
+        "confidence": "high",
+        "evidence": "168921562316 describes severely shattered front and rear glass and intermittent focus trouble, yet has no detected repair issue and a zero parts estimate. 940162633828 says cracked front glass in both title and description but also has no detected repair issue. 880199435503 says cracked glass without identifying the surface, while 168921696977 reports a shattered back and battery issue but only the battery is recognized. Missing or ambiguous scope prevents a defensible profit estimate.",
+        "finding_key": "cracked_glass_terminology_missed",
+        "id": "cb12d2da1579451b88b63ba199d6df3d",
+        "kind": "terminology",
+        "listing_ids": [
+          "v1|168921562316|0",
+          "v1|940162633828|0",
+          "v1|880199435503|0",
+          "v1|168921696977|0"
+        ],
+        "prior_report": null,
+        "recommendation": "Recognize front, rear, and shattered-glass variants while retaining surface ambiguity where unspecified; separately capture focus trouble and require manual scope verification.",
+        "regression_test": "Replay these phrases with front-only, rear-only, unspecified-glass, and intact-glass controls; verify repair signals, uncertainty, and no double counting.",
+        "revision": 1,
+        "status": "new",
+        "title": "Front and rear glass wording leaves known damage unpriced"
+      },
+      {
+        "confidence": "high",
+        "evidence": "The trace audit reports 45 eligible scoring rows representing 44 distinct listings. Active 820469319026, 860225782127, and 287794064146 have eligible decisions and documented push_device_not_subscribed skips. The latter two have status alerted, which is not proof of delivery. 206764253096 and 407427826005 were eligible in earlier traces, had skipped pushes, and were subsequently cancelled as unavailable; both are now sold in the snapshot. Operations report 861 skipped events and 10 unavailable cancellations, with zero attempts and zero sends. Event counts are not unique listings.",
+        "finding_key": "eligible_notification_delivery_gap",
+        "id": "4fe5b289b0414aacb60527788fe6399e",
+        "kind": "system",
+        "listing_ids": [
+          "v1|820469319026|0",
+          "v1|860225782127|0",
+          "v1|287794064146|0",
+          "v1|206764253096|0",
+          "v1|407427826005|0"
+        ],
+        "prior_report": "2026-12-04-211759.md",
+        "recommendation": "Reconcile scoring, user delivery policy, device subscription, final availability, and delivery outcomes by listing and timestamp. Make subscription health visible and avoid repeated futile push attempts.",
+        "regression_test": "Simulate eligible listings with subscribed and unsubscribed devices, repeated rescoring, and a later unavailable state; assert distinct eligibility, skip, cancellation, and delivered states without duplicate sends.",
+        "revision": 1,
+        "status": "developing",
+        "title": "Scoring eligibility does not reach a subscribed push device"
+      },
+      {
+        "confidence": "high",
+        "evidence": "The 16e titles 336939073140 and 880199089953 are model unknown; 147725240970 identifies SE third generation but is reduced to iPhone SE with missing resale. Historical 880191053692 is flagged iPhone 13/64GB model-spec mismatch yet remains review eligible with a $280 resale estimate. Trace-only 840212808494 uses a $454 midpoint for an iPhone 11 Pro Max 64GB, matching the supplied iPhone 13 Pro Max repair-baseline midpoint; the trace does not explain the mapping. These records require validation, not automatic substitution.",
+        "finding_key": "model_storage_coverage_and_mismatch",
+        "id": "732116392bdc4d5181738c39015135d4",
+        "kind": "data_quality",
+        "listing_ids": [
+          "v1|336939073140|0",
+          "v1|880199089953|0",
+          "v1|147725240970|0",
+          "v1|880191053692|0",
+          "v1|840212808494|0"
+        ],
+        "prior_report": "2026-11-29-162024.md",
+        "recommendation": "Preserve model generation and unresolved specification conflicts; audit nearest-model resale provenance and require evidence before accepting a model-specific price.",
+        "regression_test": "Replay 16e, SE third generation, an explicit incompatible model/storage pair, and an uncovered older model; require distinct model identity, mismatch review, and transparent fallback provenance.",
+        "revision": 1,
+        "status": "developing",
+        "title": "Model coverage and storage mismatches can suppress or distort valuation"
+      },
+      {
+        "confidence": "high",
+        "evidence": "227658149191 says Not Unlocked but is marked unlocked. 168921625241 says it cannot turn on most of the time and reports restore error 9, yet has powers_on and an activation-lock warning despite the seller saying no iCloud lock. 287794126322 says working condition is unknown and functions untested, while its trace says fully_functional and its record says powers_on. 377725727579 reports iCloud lock off but receives activation_lock_reported; its obfuscated blacklist disclosure is nevertheless correctly blocked.",
+        "finding_key": "negation_and_functionality_signals",
+        "id": "ce00348cc2eb416cbb1a5db57dc3c0e2",
+        "kind": "terminology",
+        "listing_ids": [
+          "v1|227658149191|0",
+          "v1|168921625241|0",
+          "v1|287794126322|0",
+          "v1|377725727579|0"
+        ],
+        "prior_report": null,
+        "recommendation": "Use negation- and context-aware extraction with separate seller-reported, contradictory, and unverified states. Retain the explicit blacklist block and the serious intermittent-power uncertainty.",
+        "regression_test": "Test Not Unlocked, no iCloud lock, cannot turn on most of the time, and may not be fully functional against affirmative and genuinely locked or nonworking controls.",
+        "revision": 1,
+        "status": "new",
+        "title": "Negation produces misleading unlock and power signals"
+      },
+      {
+        "confidence": "high",
+        "evidence": "820469319026 has high decision confidence despite seller feedback of one, an unverified iCloud state, and a $1.70 modeled floor; its storage-specific resale baseline is labeled medium with sample_size zero. 880199435503 has no identified repair but parts cost available at zero. 860226228187 has low-confidence approximate parts pricing and a $136.48 floor, while its manual reason says only the upside case works. Sold 206764253096 similarly says conservative profit is negative although its supplied floor is $86.43. These contradictions may reflect stale or differently scoped calculations; provenance is not supplied.",
+        "finding_key": "pricing_confidence_and_stale_reasons",
+        "id": "7a28250d549c4272bc13ed1e4a49b396",
+        "kind": "pricing",
+        "listing_ids": [
+          "v1|820469319026|0",
+          "v1|880199435503|0",
+          "v1|860226228187|0",
+          "v1|206764253096|0"
+        ],
+        "prior_report": "2026-12-03-220121.md",
+        "recommendation": "Separate data availability, repair-scope confidence, resale evidence, and overall decision confidence. Regenerate or timestamp review explanations against the same valuation snapshot; represent unknown costs as unknown.",
+        "regression_test": "Reprice a listing after its floor changes and assert explanations match the displayed snapshot; verify unknown repair scope is not presented as a verified zero-cost repair and zero-sample resale does not imply validated high confidence.",
+        "revision": 1,
+        "status": "developing",
+        "title": "Pricing confidence and review explanations overstate certainty"
+      },
+      {
+        "confidence": "high",
+        "evidence": "The supplied descriptions say complete devices intended for salvage, with significant possible hardware, firmware, or software repairs and limited testing; they do not mention a motherboard. Nevertheless these records receive HARD_RISK_MOTHERBOARD. For 336939079553 and 336939100694, the seller says SCREEN GLASS: GOOD, yet screen_display_issue and a screen cost are assigned. 336939057247 instead explicitly says screen glass cracked. The two 16 Pro listings have modeled expected profits of $239.83 and $264.83, respectively, but unknown defects and lock status make those figures speculative. A cycle trace shows 336939100694 changing from missing-data to a motherboard rejection after detail enrichment.",
+        "finding_key": "salvage_template_false_motherboard_and_screen",
+        "id": "89f6648194484f789bd031e723803f14",
+        "kind": "false_positive",
+        "listing_ids": [
+          "v1|336939079553|0",
+          "v1|336939057247|0",
+          "v1|336939100694|0",
+          "v1|336939103862|0",
+          "v1|336939068200|0"
+        ],
+        "prior_report": "2026-11-25-193018.md",
+        "recommendation": "Replay the seller template with source-span attribution and distinguish generic salvage language, good glass, cracked glass, and explicit board faults. Route uncertain complete devices to manual review without assuming they are repairable.",
+        "regression_test": "Replay the supplied good-glass and cracked-glass templates alongside an explicit motherboard-fault handset and a motherboard-only listing; require supported spans for each defect and preserve genuine hard-risk and component blocks.",
+        "revision": 1,
+        "status": "developing",
+        "title": "Salvage descriptions appear to trigger unsupported board and screen findings"
+      },
+      {
+        "confidence": "high",
+        "evidence": "Active 287794064146 is eligible with $32 estimated parts and $91.13 expected profit, but its description says the charging port does not work; the trace detects only cracked back. Active 407427837599 reports a significantly degraded 79% battery while its $27 parts estimate covers back glass; it is already ineligible at $17.52 expected profit. Trace-only 900163518110 mentions cracked back and camera but detects only back glass; 840212827600 mentions bad audio but prices only battery. These are estimated margins, not realized returns.",
+        "finding_key": "unpriced_additional_defects",
+        "id": "5c9f7c19e3944c77a7b94e143cf3e477",
+        "kind": "pricing",
+        "listing_ids": [
+          "v1|287794064146|0",
+          "v1|407427837599|0",
+          "v1|880199435503|0",
+          "v1|900163518110|0",
+          "v1|840212827600|0"
+        ],
+        "prior_report": "2026-12-03-220121.md",
+        "recommendation": "Capture explicitly reported additional defects and either include a supported repair scenario or mark the estimate incomplete; verify the parts and diagnosis before purchase.",
+        "regression_test": "Replay broken charging-port, degraded-battery, cracked-camera, and bad-audio examples with working-component controls; ensure an unresolved defect cannot silently receive a complete single-repair estimate.",
+        "revision": 1,
+        "status": "developing",
+        "title": "Additional defects undermine otherwise eligible repair estimates"
+      }
+    ],
+    "generated_at": "2026-12-12T04:28:41.697785+00:00",
+    "incomplete": true,
+    "limitations": [
+      "The parent selected 120 records: 80 current and 40 archive. Coverage reports 2,769 deferred records; this priority sample is not representative and does not support population precision, recall, or false-negative rates.",
+      "The Python summary reports 95 selected records with missing descriptions. Long strings were excerpted, and only 106 of 532 trace rows were supplied; unsupported extracted signals could originate in omitted fields or different snapshots.",
+      "The operational window ends 2026-12-12 02:56:43 UTC; some current records postdate it. The latest 500 cycle records bound the operations summary, so full coverage beyond that bound cannot be assumed.",
+      "No verified acquisition, repair, resale, net-profit, or human-feedback outcomes are supplied. Asking prices, modeled profits, and sold or ended statuses do not establish user transactions or realized results.",
+      "The hypothesis that every eligible scoring result was deliverable is rejected: final availability, user delivery policy, and subscription state are separate. Delivery evidence does not establish a final delivery outcome for every eligible listing.",
+      "The hypothesis that every rejected salvage handset is a profitable missed purchase is unsupported: seller-described unknown defects, activation status, and untested condition remain material.",
+      "Historical archive records are not presented as current opportunities. Their availability at the original scoring time cannot always be reconstructed."
+    ],
+    "notification_status": {
+      "active_push_devices": 1,
+      "provider_acceptance_is_phone_display_proof": false
+    },
+    "operations": {
+      "alerts_attempted": 1,
+      "alerts_sent": 3,
+      "background_cycles": 144,
+      "classification_counts": {
+        "avoid": 142,
+        "good": 24,
+        "needs_data": 320,
+        "profitable": 28,
+        "review": 16,
+        "watch": 9
+      },
+      "cycle_outcomes": {
+        "completed": 144
+      },
+      "limitations": [
+        "Scoring operations include rescoring; classification counts are not unique listing counts.",
+        "The latest 500 background/manual cycle records bound this summary; missing time coverage must be disclosed."
+      ],
+      "new_listings": 490,
+      "notification_outcomes": [
+        {
+          "count": 784,
+          "failure_category": "push_device_not_subscribed",
+          "status": "skipped"
+        },
+        {
+          "count": 9,
+          "failure_category": "cancelled_unavailable",
+          "status": "cancelled_unavailable"
+        },
+        {
+          "count": 3,
+          "failure_category": "",
+          "status": "sent"
+        }
+      ],
+      "period_end": "2026-12-12T04:28:41.697785+00:00",
+      "period_start": "2026-12-11T04:28:41.697785+00:00",
+      "scoring_operations": 539
+    },
+    "opportunities": [
+      {
+        "estimated_profit": 180.38,
+        "item_id": "v1|860226228187|0",
+        "item_url": "https://www.ebay.com/itm/860226228187?_skw=iPhone+broken&hash=itemc8497a8fdb:g:UssAAeSwksxrHMFg",
+        "manual_review_reason": "Expected profit below threshold; Only upside case works; Low-confidence pricing needs stronger profit; Profit depends on mint resale; Parts estimate not verified; Low-confidence pricing; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap; Best Offer available",
+        "profit_low": 136.48,
+        "title": "Apple iPhone 14 Pro Max 256GB Black iOS Cracked Screen/Back 75-79% (A2651)"
+      },
+      {
+        "estimated_profit": 91.13,
+        "item_id": "v1|287794064146|0",
+        "item_url": "https://www.ebay.com/itm/287794064146?_skw=iPhone+broken&hash=item4301dceb12:g:Qg8AAeSwN~FrHIdf",
+        "manual_review_reason": "Expected profit below threshold; Parts estimate not verified; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap; Best Offer available",
+        "profit_low": 36.95,
+        "title": "Apple iPhone 15 Pro Max 256GB Black (Cracked Back)"
+      },
+      {
+        "estimated_profit": 71.75,
+        "item_id": "v1|820469319026|0",
+        "item_url": "https://www.ebay.com/itm/820469319026?_skw=iPhone+broken&hash=itembf07c84572:g:5HAAAeSwb1trHK9C",
+        "manual_review_reason": "Expected profit below threshold; Best Offer available",
+        "profit_low": 1.7,
+        "title": "Apple iPhone 16 Pro Max 256GB Desert Titanium - Cracked Screen-Unlocked"
+      },
+      {
+        "estimated_profit": 70.52,
+        "item_id": "v1|860225782127|0",
+        "item_url": "https://www.ebay.com/itm/860225782127?_skw=iPhone+broken&hash=itemc84973c16f:g:AhgAAeSwjcVrHIzC",
+        "manual_review_reason": "Expected profit below threshold; Parts estimate not verified; Description supports whole-phone review; Pricing confidence prevents Best Pick; Reviewable despite parts/pricing gap; Best Offer available",
+        "profit_low": 36.89,
+        "title": "Broken Unlocked Apple iPhone 12 Pro Max 128GB Cracked Screen"
+      }
+    ],
+    "proposed_improvements": [
+      "First reconcile subscription and notification events, including repeated skips and final availability, with timestamped scoring decisions.",
+      "Replay seller-template, negation, repair-scope, box, lot, and model-generation cases with source spans and counterexamples before changing production behavior.",
+      "Backtest repair and resale estimates against independently verified, dated model-specific evidence and actual outcomes when available; retain unavailable and unknown values explicitly.",
+      "Expand the audit with a stratified sample of deferred records and retain inclusion probabilities and time coverage."
+    ],
+    "search_assessment": "All six configured keywords ran 144 times and returned 3,600 results each in the supplied summary. Broken attributed 396 new items and 45 eligible results; cracked screen attributed 34 new items and 13 eligible results. Back glass cracked and bad battery each attributed zero new items but still show eligible results, so attribution and eligibility counts must not be treated as independent or additive. Parts only attributed four new items and no eligible results, while read description attributed 14 new items and one eligible result. These figures support investigating overlap, term-specific recall, and enrichment yield, but do not prove redundant searches or missed marketplace coverage. Selected records, missing descriptions, deferred records, rescoring, and the bounded time window limit conclusions.",
+    "timezone": "America/New_York"
+  }
+}

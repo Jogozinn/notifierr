@@ -5,6 +5,17 @@ import vm from "node:vm";
 
 const serviceWorkerSource = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 
+for (const url of ["/?report=december11", "/?discovery=finding22"]) {
+  test(`intelligence push opens its human deep link ${url}`, async () => {
+    const opened = [];
+    const listeners = serviceWorkerWith({ matchAll: async () => [], openWindow: async href => opened.push(href) });
+    const click = clickEvent({ url });
+    listeners.get("notificationclick")(click.event);
+    await click.wait();
+    assert.deepEqual(opened, ["https://notifierr.example" + url]);
+  });
+}
+
 function serviceWorkerWith(clients) {
   const listeners = new Map();
   const self = {

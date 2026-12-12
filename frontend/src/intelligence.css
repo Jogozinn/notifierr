@@ -1,0 +1,46 @@
+.intelligence-panel { scroll-margin-top: 1rem; }
+.intelligence-panel .panel-body { min-width: 0; }
+.intelligence-panel p, .intelligence-panel li { line-height: 1.6; overflow-wrap: anywhere; }
+.intelligence-panel h3 { font-size: 1.3rem; line-height: 1.3; margin: 1rem 0; }
+.intelligence-panel h4 { font-size: 1rem; margin: 1.5rem 0 .65rem; }
+.intelligence-panel h5 { font-size: .95rem; margin: .5rem 0; }
+.intelligence-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; padding: .25rem; background: var(--surface-0); border: 1px solid var(--border-soft); border-radius: var(--radius-md); margin-bottom: 1.25rem; }
+.intelligence-tabs button { min-height: 44px; padding: .6rem .25rem; border: 0; background: transparent; color: var(--text-muted); font-size: .85rem; }
+.intelligence-tabs button[aria-selected="true"] { color: var(--text-main); background: var(--primary-bg); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.intelligence-panel button, .intelligence-panel summary, .intelligence-panel .action-link { min-height: 44px; }
+.intelligence-panel :focus-visible { outline: 2px solid var(--primary-strong); outline-offset: 3px; }
+.intelligence-panel [role="tabpanel"] { min-width: 0; }
+.intelligence-eyebrow, .intelligence-muted, .intelligence-health { color: var(--text-muted); font-size: .85rem; }
+.intelligence-lead { font-size: 1.03rem; color: var(--text-main); max-width: 65ch; }
+.intelligence-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: 1.2rem 0 .5rem; }
+.intelligence-stats div { padding: .7rem; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--surface-0); }
+.intelligence-stats dt { color: var(--text-muted); font-size: .78rem; }
+.intelligence-stats dd { font-size: 1.35rem; margin: .25rem 0 0; font-weight: 650; }
+.intelligence-attention, .intelligence-uncertainty { padding: .85rem 1rem; background: var(--amber-bg); border-radius: var(--radius-md); }
+.intelligence-attention h4 { margin-top: 0; }
+.intelligence-discovery, .intelligence-discovery-brief { padding: 1rem; margin: .9rem 0; border: 1px solid var(--border-soft); border-radius: var(--radius-lg); background: var(--surface-0); }
+.intelligence-discovery h4 { margin-top: 0; }
+.intelligence-discovery-selected { border-color: var(--primary-strong); }
+.intelligence-panel details > summary { display: list-item; cursor: pointer; padding: .7rem .15rem; color: var(--text-soft); font-weight: 550; overflow-wrap: anywhere; }
+.intelligence-panel > summary { padding: 1rem; }
+.intelligence-panel details details { margin-top: .5rem; }
+.intelligence-technical pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32rem; overflow: auto; padding: 1rem; font-size: .8rem; background: var(--surface-0); border-radius: var(--radius-md); }
+.intelligence-identifiers a { display: inline-block; padding: .4rem 0; }
+.intelligence-history { list-style: none; padding: 0; }
+.intelligence-history li { display: grid; gap: .5rem; border-bottom: 1px solid var(--border-soft); padding: .9rem 0; }
+.intelligence-history button { justify-self: start; }
+.intelligence-listings .deal-card { grid-template-columns: minmax(0, 1fr); padding: 1rem; gap: .75rem; }
+.intelligence-listings .deal-media, .intelligence-listings .score-block, .intelligence-listings .subline { display: none; }
+.intelligence-listings .deal-title-row h3 { font-size: 1rem; margin: 0; line-height: 1.45; }
+.intelligence-listings .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.intelligence-listings .metric { min-width: 0; padding: .5rem; }
+.intelligence-listings .metric-heading { font-size: .73rem; }
+.intelligence-listings .metric strong { font-size: 1rem; }
+.intelligence-listings .deal-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.intelligence-listings .badge-row { margin: .65rem 0; }
+.intelligence-repair-note { font-size: .85rem; color: var(--text-muted); margin: .5rem 0; }
+@media (max-width: 440px) {
+  .intelligence-panel .panel-body { padding: .8rem; }
+  .intelligence-tabs button { font-size: .78rem; }
+  .intelligence-listings .deal-card { padding: .75rem; }
+}

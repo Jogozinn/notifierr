@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { itemDeepLink } from "../notificationRoute.js";
 
 const STATUS_TEXT = {
   candidate: "High-quality",
@@ -11,6 +12,7 @@ export default function ItemTable({
   items,
   loading,
   isAdmin = false,
+  readOnly = false,
   onLoadDetails,
   onWatch,
   onReview,
@@ -40,7 +42,7 @@ export default function ItemTable({
   }
 
   return (
-    <section className="deal-list">
+    <section className={`deal-list${readOnly ? " intelligence-listings" : ""}`}>
       {items.map((item) => {
         const expanded = expandedIds.has(item.item_id);
         const reviewReason = primaryReviewReason(item);
@@ -70,7 +72,10 @@ export default function ItemTable({
                 </div>
               </div>
 
-              <div className="badge-row badge-row-primary">
+              {readOnly ? <div className="badge-row badge-row-primary">
+                <Badge tone="neutral">{item.alert_decision?.eligible === true ? "Eligible at report time" : item.alert_decision?.eligible === false ? "Not eligible at report time" : "Eligibility not recorded"}</Badge>
+                <Badge tone="neutral">Report snapshot</Badge>
+              </div> : <div className="badge-row badge-row-primary">
                 {item.alert_tier ? <Badge tone={tierTone(item.alert_tier)}>{item.alert_tier}</Badge> : null}
                 <Badge tone={displayStatusTone(item)}>{displayStatusText(item)}</Badge>
                 <AvailabilityBadges item={item} />
@@ -79,18 +84,30 @@ export default function ItemTable({
                 {item.manual_review_needed ? <Badge tone="warning">Manual review</Badge> : null}
                 {item.item_type === "component" ? <Badge tone="danger">Component</Badge> : null}
                 {item.feedback_label ? <Badge tone={item.feedback_label === "GOOD" ? "success" : item.feedback_label === "BAD" ? "danger" : "warning"}>{item.feedback_label}</Badge> : null}
-              </div>
+              </div>}
 
-              <div className="metric-grid">
+              {readOnly ? <>
+                <div className="metric-grid">
+                  <Metric label="Expected profit" value={compactProfitText(item)} tone="caution" />
+                  <Metric label="Conservative" value={item.profit_low == null ? "Unknown" : floorProfitText(item)} />
+                  <Metric label="Modeled upside" value={item.profit_high == null ? "Unknown" : currency(item.profit_high)} />
+                </div>
+                <p className="intelligence-repair-note">{item.parts_pricing_status === "verified" ? "Parts priced; repair scope still needs checking." : "Repair cost or scope needs verification."}</p>
+                <details><summary>Costs and repair details</summary><div className="metric-grid">
+                  <Metric label="Landed cost" value={item.total_cost == null ? "Unknown" : landedCostText(item)} />
+                  <Metric label="Repair estimate" value={compactPartsText(item)} />
+                  <Metric label="Resale estimate" value={compactResaleText(item)} />
+                </div><p>{item.manual_review_reason}</p></details>
+              </> : <div className="metric-grid">
                 <Metric label="Landed cost" value={landedCostText(item)} />
                 <Metric label="Repair" value={compactPartsText(item)} />
                 <Metric label="Resale" value={compactResaleText(item)} />
                 <Metric label="Expected profit" value={compactProfitText(item)} important={item.estimated_profit_available} />
                 <Metric label="Floor" value={floorProfitText(item)} />
                 {item.actual_net_profit !== null && item.actual_net_profit !== undefined ? <Metric label="Actual net" value={currency(item.actual_net_profit)} important /> : null}
-              </div>
+              </div>}
 
-              {reviewReason ? (
+              {!readOnly && reviewReason ? (
                 <div className="deal-review-reason">
                   <span>Decision note</span>
                   <strong>{reviewReason}</strong>
@@ -167,11 +184,13 @@ export default function ItemTable({
                   Open eBay <span aria-hidden="true">↗</span>
                 </a>
               ) : null}
+              {readOnly ? <a className="action-link" href={itemDeepLink(item.item_id)}>Check current listing</a> : <>
               <button type="button" className="action-watch" onClick={() => onWatch(item)}>Watch</button>
               <button type="button" className="action-review" onClick={() => onReview(item)}>Reviewed</button>
               <button type="button" className="action-details" onClick={() => toggleExpanded(item)} aria-expanded={expanded}>
                 {expanded ? "Hide details" : "Details"}
               </button>
+              </>}
             </div>
           </article>
         );
