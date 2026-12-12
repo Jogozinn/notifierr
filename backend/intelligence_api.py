@@ -279,6 +279,29 @@ async def finish(run_id: str, request: FinishRequest, user=Depends(researcher)):
     return answer
 
 
+@router.post("/runs/{run_id}/publish")
+async def recover_publication(
+    run_id: str, result: ReviewResult, user=Depends(researcher)
+):
+    """Resume a saved result after transport failure; the scoped credential is required."""
+    found = service.rows(
+        runtime().storage,
+        "SELECT * FROM intelligence_runs WHERE id=? AND user_id=?",
+        (run_id, user["id"]),
+    )
+    if not found:
+        raise HTTPException(404, "Execution not found")
+    run = found[0]
+    if run["status"] in {"completed", "no_changes"}:
+        previous = json.loads(run["result_json"])
+        if all(previous.get(k) == v for k, v in result.model_dump().items()):
+            return {"run_id": run_id, "status": "completed", "already_published": True}
+        raise HTTPException(409, "Execution already contains a different result")
+    return await finish(
+        run_id, FinishRequest(lease_token=run["lease_token"], result=result), user
+    )
+
+
 @router.get("/reports")
 def reports(user=Depends(researcher)):
     return {

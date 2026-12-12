@@ -505,3 +505,56 @@ def test_inline_evidence_uses_parent_calculations_and_keeps_all_selected_records
     assert context["python_summary"]["record_count"] == 1
     assert context["python_summary"]["input_digest"] == intel.review_digest(supplied)
     assert "EXCERPT" in context["records"][0]["evidence"]["raw_description"]
+
+
+def test_saved_result_publication_is_scoped_and_idempotent(runtime, monkeypatch):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+
+    async def quiet(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(intel, "housekeeping", quiet)
+    run = intel.start_run(r, user, "publication-recovery", "supported-model")
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    owner_headers = {"Authorization": "Bearer " + token}
+    scoped = client.post("/intelligence/credentials", headers=owner_headers).json()[
+        "token"
+    ]
+    headers = {"X-Notifierr-Intelligence-Token": scoped}
+    path = "/intelligence/runs/" + run["run_id"] + "/publish"
+    assert client.post(path, json=result()).status_code == 401
+    assert (
+        client.post(path, headers=headers, json=result()).json()["status"]
+        == "completed"
+    )
+    assert client.post(path, headers=headers, json=result()).json()["already_published"]
+    assert len(intel.rows(r.storage, "SELECT * FROM intelligence_finding_events")) == 1
+    changed = result()
+    changed["daily_conclusion"] += " Different result."
+    assert client.post(path, headers=headers, json=changed).status_code == 409
+
+
+def test_publication_retries_temporary_outage_without_reexecuting_ai(monkeypatch):
+    import httpx
+    from backend.scripts import intelligence_review as runner
+
+    attempts = []
+
+    def transport(request):
+        attempts.append(request)
+        return httpx.Response(
+            503 if len(attempts) == 1 else 200, json={"status": "completed"}
+        )
+
+    monkeypatch.setattr(runner.time, "sleep", lambda _: None)
+    with httpx.Client(
+        base_url="https://example.test", transport=httpx.MockTransport(transport)
+    ) as client:
+        assert (
+            runner.publish_saved(client, "saved-run", result())["status"] == "completed"
+        )
+    assert len(attempts) == 2

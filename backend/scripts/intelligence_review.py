@@ -152,6 +152,22 @@ def child_environment():
     }
 
 
+def publish_saved(client, run_id, result):
+    """Bounded transport retries; replaying a committed result is idempotent."""
+    for attempt in range(6):
+        try:
+            response = client.post(f"/intelligence/runs/{run_id}/publish", json=result)
+            if response.status_code < 500:
+                response.raise_for_status()
+                return response.json()
+        except httpx.TransportError:
+            if attempt == 5:
+                raise
+        if attempt == 5:
+            response.raise_for_status()
+        time.sleep(min(30, 2 ** (attempt + 1)))
+
+
 def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end=None):
     if not api_url.startswith("https://") or len(token) < 32:
         raise ValueError(
@@ -166,6 +182,12 @@ def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end
         timeout=120,
         follow_redirects=False,
     ) as client:
+        for pending in sorted(output_dir.glob("*/publication-pending.json")):
+            saved = json.loads(pending.read_text(encoding="utf-8"))
+            answer = publish_saved(client, saved["run_id"], saved["result"])
+            if answer.get("status") == "failed":
+                raise RuntimeError("Saved analysis failed production completion checks")
+            pending.unlink()
         history_dir = Path(__file__).resolve().parents[2] / "audit" / "recommendations"
         historical_context = [
             {
@@ -202,6 +224,7 @@ def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end
         )
         directory = output_dir / run_id
         process = None
+        publication_pending = False
         try:
             directory.mkdir(parents=True, exist_ok=False)
             snapshot_path = directory / "snapshot.json"
@@ -304,13 +327,15 @@ def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end
                     raise RuntimeError(
                         "Codex did not acknowledge the supplied evidence"
                     )
-            response = client.post(
-                f"/intelligence/runs/{run_id}/finish",
-                json={"lease_token": lease_token, "result": result},
+            pending = directory / "publication-pending.json"
+            pending.write_text(
+                json.dumps({"run_id": run_id, "result": result}), encoding="utf-8"
             )
-            response.raise_for_status()
-            if response.json().get("status") == "failed":
+            publication_pending = True
+            answer = publish_saved(client, run_id, result)
+            if answer.get("status") == "failed":
                 raise RuntimeError("Production rejected analysis completion")
+            pending.unlink()
             return {
                 "outcome": "completed",
                 "run_id": run_id,
@@ -323,10 +348,11 @@ def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end
                 process.wait()
             try:
                 # Only exception classes go to production; logs may contain provider diagnostics.
-                client.post(
-                    f"/intelligence/runs/{run_id}/finish",
-                    json={"lease_token": lease_token, "error": type(exc).__name__},
-                )
+                if not publication_pending:
+                    client.post(
+                        f"/intelligence/runs/{run_id}/finish",
+                        json={"lease_token": lease_token, "error": type(exc).__name__},
+                    )
             finally:
                 raise
 
