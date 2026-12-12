@@ -177,6 +177,7 @@ def send_push_to_user(
                 vapid_claims={"sub": settings.vapid_subject},
                 ttl=ttl,
                 timeout=15,
+                **({"headers": {"Urgency": "high"}} if (notification_payload or {}).get("priority") == "urgent" else {}),
             )
             provider_status = int(getattr(response, "status_code", 201) or 201)
             storage.record_push_delivery(

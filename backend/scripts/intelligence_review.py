@@ -46,6 +46,17 @@ classification bucket alone is not notification eligibility. search_assessment m
 Business calculations and totals must come from deterministic Python or the provided deterministic summaries, not mental math.
 Set analysis_status to completed ONLY if you analyzed the supplied records and contextual evidence. Otherwise use failed,
 analyzed_record_count 0, and explain the blocker. Echo input_digest and the Python supplied record_count when completed.
+
+In THIS SAME execution, also produce briefing for a human reading on a phone: a short ordinary-language headline,
+two-sentence executive summary, one meaningful market observation (or why none is supported), up to two actions needing
+attention, one concise material uncertainty and a useful notification conclusion. Aim for 100-140 words total in briefing.
+Do not reduce technical research depth. Do not repeat old findings as new. Explain what changed since previous findings;
+avoid rule names, IDs, raw counts and implementation language in the human briefing. Python supplies operational totals.
+For each finding provide human_title, practical_impact, recommended_action and counterexamples separately from full evidence.
+Use significance routine for ordinary recurrences, unverified speculative upside, or developer-only improvements; notable
+for a substantial new practical consequence; urgent only for high-confidence harm requiring immediate owner action.
+Set material_change true only for a substantive change in consequence, not merely another supporting listing. Give a
+specific notification_reason only when independently notifying the owner is justified. Recommendations never enact rules.
 """
 
 

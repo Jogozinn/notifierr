@@ -6,7 +6,7 @@ import hashlib
 import json
 import secrets
 from datetime import datetime, timedelta
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -80,6 +80,24 @@ class Finding(BaseModel):
     recommendation: str = Field(min_length=15, max_length=3000)
     regression_test: str = Field(min_length=15, max_length=3000)
     prior_report: Optional[str] = Field(default=None, max_length=160)
+    human_title: Optional[str] = Field(default=None, min_length=6, max_length=80)
+    practical_impact: Optional[str] = Field(default=None, max_length=180)
+    recommended_action: Optional[str] = Field(default=None, max_length=160)
+    counterexamples: list[str] = Field(default_factory=list, max_length=5)
+    significance: Literal["routine", "notable", "urgent"] = "routine"
+    material_change: bool = False
+    notification_reason: Optional[str] = Field(default=None, max_length=180)
+
+
+class Briefing(BaseModel):
+    headline: str = Field(min_length=8, max_length=90)
+    summary: str = Field(min_length=40, max_length=400)
+    market_observation: str = Field(max_length=180)
+    attention: list[Annotated[str, Field(max_length=140)]] = Field(
+        default_factory=list, max_length=2
+    )
+    uncertainty: str = Field(max_length=180)
+    notification: str = Field(min_length=20, max_length=180)
 
 
 class ReviewResult(BaseModel):
@@ -92,6 +110,7 @@ class ReviewResult(BaseModel):
     proposed_improvements: list[str] = Field(max_length=50)
     alert_investigation: str = Field(min_length=40, max_length=10000)
     search_assessment: str = Field(min_length=40, max_length=10000)
+    briefing: Optional[Briefing] = None
 
 
 class FinishRequest(BaseModel):
@@ -252,29 +271,7 @@ async def finish(run_id: str, request: FinishRequest, user=Depends(researcher)):
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from None
     if not request.error:
-        changes = service.rows(
-            r.storage,
-            "SELECT change,payload_json FROM intelligence_finding_events WHERE run_id=? AND user_id=?",
-            (run_id, user["id"]),
-        )
-        actionable = [
-            json.loads(e["payload_json"])
-            for e in changes
-            if e["change"] in {"new", "developing"}
-        ]
-        if actionable:
-            service.queue_notice(
-                r,
-                user["id"],
-                "discovery:" + run_id,
-                {
-                    "title": "Notifierr research: " + actionable[0]["title"],
-                    "body": actionable[0]["recommendation"][:230],
-                    "url": "/?intelligence=1",
-                    "tag": "notifierr-discovery-" + run_id,
-                    "tier": "DISCOVERY",
-                },
-            )
+        service.queue_discovery_notices(r, user["id"], run_id)
     await service.housekeeping(r)
     return answer
 
@@ -294,7 +291,9 @@ async def recover_publication(
     run = found[0]
     if run["status"] in {"completed", "no_changes"}:
         previous = json.loads(run["result_json"])
-        if all(previous.get(k) == v for k, v in result.model_dump().items()):
+        if ReviewResult.model_validate(previous).model_dump() == result.model_dump():
+            service.queue_discovery_notices(runtime(), user["id"], run_id)
+            await service.housekeeping(runtime())
             return {"run_id": run_id, "status": "completed", "already_published": True}
         raise HTTPException(409, "Execution already contains a different result")
     return await finish(
@@ -328,14 +327,14 @@ def report_detail(report_id: str, user=Depends(researcher)):
     report = found[0]
     return {
         **{k: v for k, v in report.items() if k != "content_json"},
-        "content": json.loads(report["content_json"]),
+        "content": content_for_presentation(json.loads(report["content_json"])),
     }
 
 
 @router.post("/reports/generate")
 async def generate(notify: bool = False, user=Depends(owner)):
     r = runtime()
-    report_id = service.generate_report(r, user, refresh=True)
+    report_id = service.generate_report(r, user, refresh=True, force=True)
     if notify and report_id:
         report = service.rows(
             r.storage,
@@ -355,13 +354,55 @@ async def generate(notify: bool = False, user=Depends(owner)):
             + report_id
             + ":"
             + (latest[0]["id"] if latest else "incomplete"),
-            {
-                "title": report["title"],
-                "body": content["conclusion"][:230],
-                "url": "/?report=" + report_id,
-                "tag": "notifierr-report-verification",
-                "tier": "DAILY",
-            },
+            service.report_notice(content, report_id, report["title"]),
         )
     await service.dispatch_notices(r)
     return {"report_id": report_id}
+
+
+def content_for_presentation(content):
+    return {**content, "briefing": service.briefing_for(content)}
+
+
+@router.get("/developments")
+def developments(user=Depends(researcher)):
+    return {
+        "developments": service.rows(
+            runtime().storage,
+            "SELECT e.id,e.finding_id,e.run_id,e.change,e.created_at,f.title FROM intelligence_finding_events e JOIN intelligence_findings f ON f.id=e.finding_id AND f.user_id=e.user_id WHERE e.user_id=? ORDER BY e.created_at DESC LIMIT 100",
+            (user["id"],),
+        )
+    }
+
+
+@router.get("/runs/{run_id}")
+def research_detail(run_id: str, user=Depends(researcher)):
+    found = service.rows(
+        runtime().storage,
+        "SELECT * FROM intelligence_runs WHERE id=? AND user_id=?",
+        (run_id, user["id"]),
+    )
+    if not found:
+        raise HTTPException(404, "Research unavailable")
+    run = found[0]
+    return {
+        "run": service.public_run(run),
+        "result": json.loads(run["result_json"]),
+        "evidence": json.loads(run["evidence_json"]),
+    }
+
+
+@router.get("/findings/{finding_id}")
+def finding_detail(finding_id: str, user=Depends(researcher)):
+    found = service.rows(
+        runtime().storage,
+        "SELECT * FROM intelligence_findings WHERE id=? AND user_id=?",
+        (finding_id, user["id"]),
+    )
+    if not found:
+        raise HTTPException(404, "Discovery unavailable")
+    row = found[0]
+    return {
+        **{k: v for k, v in row.items() if k != "payload_json"},
+        "finding": json.loads(row["payload_json"]),
+    }

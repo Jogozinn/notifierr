@@ -13,6 +13,12 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from .research_identity import evidence_hash
+from .intelligence_presentation import (
+    briefing_for,
+    finding_brief,
+    priority,
+    report_notice,
+)
 
 LEASE_SECONDS = 2700
 EASTERN = ZoneInfo("America/New_York")
@@ -690,22 +696,22 @@ def queue_notice(runtime, uid, event_key, payload, now=None):
     channels.append(
         "in_app"
     )  # Durable warning even if every external destination is gone.
-    for channel in channels:
-        write(
-            runtime.storage,
-            "INSERT INTO intelligence_notices (id,user_id,event_key,channel,status,payload_json,next_attempt_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,event_key,channel) DO NOTHING",
-            (
-                uuid.uuid4().hex,
-                uid,
-                event_key,
-                channel,
-                "recorded" if channel == "in_app" else "pending",
-                dump(payload),
-                now,
-                now,
-                now,
-            ),
-        )
+    with runtime.storage.connect() as connection:
+        for channel in channels:
+            connection.execute(
+                "INSERT INTO intelligence_notices (id,user_id,event_key,channel,status,payload_json,next_attempt_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,event_key,channel) DO NOTHING",
+                (
+                    uuid.uuid4().hex,
+                    uid,
+                    event_key,
+                    channel,
+                    "recorded" if channel == "in_app" else "pending",
+                    dump(payload),
+                    now,
+                    now,
+                    now,
+                ),
+            )
 
 
 def claim_deal_channels(storage, uid, event_key, item, tier, *, discord, subscriptions):
@@ -792,7 +798,7 @@ async def dispatch_notices(runtime, now=None):
     now = now or utcnow()
     pending = rows(
         runtime.storage,
-        "SELECT * FROM intelligence_notices WHERE (status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?) ORDER BY created_at LIMIT 8",
+        "SELECT * FROM intelligence_notices WHERE (status IN ('pending','retry') AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?) ORDER BY CASE WHEN payload_json LIKE '%\"priority\":\"urgent\"%' THEN 0 ELSE 1 END,created_at LIMIT 8",
         (now.isoformat(), now.isoformat()),
     )
     for notice in pending:
@@ -875,10 +881,10 @@ async def dispatch_notices(runtime, now=None):
         )
 
 
-def generate_report(runtime, user, *, now=None, refresh=False):
+def generate_report(runtime, user, *, now=None, refresh=False, force=False):
     now, uid = now or utcnow(), int(user["id"])
     local = now.astimezone(EASTERN)
-    if local.hour < 8:
+    if local.hour < 8 and not force:
         return None
     day = local.date().isoformat()
     existing = rows(
@@ -894,6 +900,35 @@ def generate_report(runtime, user, *, now=None, refresh=False):
         (uid,),
     )
     analysis = json.loads(latest[0]["result_json"]) if latest else {}
+    previous = rows(
+        runtime.storage,
+        "SELECT updated_at FROM intelligence_reports WHERE user_id=? AND report_day<? ORDER BY report_day DESC LIMIT 1",
+        (uid, day),
+    )
+    since = (
+        previous[0]["updated_at"]
+        if previous
+        else (now - timedelta(hours=24)).isoformat()
+    )
+    changes = rows(
+        runtime.storage,
+        "SELECT finding_id,change,created_at FROM intelligence_finding_events WHERE user_id=? AND created_at>? AND created_at<=? ORDER BY created_at DESC LIMIT 500",
+        (uid, since, now.isoformat()),
+    )
+    changed_ids = {
+        e["finding_id"] for e in changes if e["change"] in {"new", "developing"}
+    }
+    journal = finding_rows(runtime.storage, uid, 200)
+    changed = [
+        r
+        for r in journal
+        if r["id"] in changed_ids
+        and r["status"] != "resolved"
+        and priority(r["finding"]) > 0
+    ]
+    changed.sort(
+        key=lambda r: (priority(r["finding"]), r["last_seen_at"]), reverse=True
+    )
     ai_health = health(runtime.storage, uid, now)
     opportunities = [
         r
@@ -922,6 +957,19 @@ def generate_report(runtime, user, *, now=None, refresh=False):
         "ai_health": ai_health,
         "operations": operational_summary(runtime.storage, uid, now),
         "coverage": analysis.get("coverage", {}),
+        "briefing": analysis.get("briefing"),
+        "analysis_run_id": latest[0]["id"] if latest else None,
+        "changes_since": since,
+        "daily_discoveries": [
+            {
+                **r["finding"],
+                "id": r["id"],
+                "status": r["status"],
+                "revision": r["revision"],
+                "brief": finding_brief(r["finding"]),
+            }
+            for r in changed[:3]
+        ],
         "opportunities": [
             {
                 k: r.get(k)
@@ -931,10 +979,31 @@ def generate_report(runtime, user, *, now=None, refresh=False):
                     "item_url",
                     "estimated_profit",
                     "profit_low",
+                    "profit_mid",
+                    "profit_high",
+                    "estimated_profit_available",
+                    "model",
+                    "storage_capacity",
+                    "image_url",
+                    "price",
+                    "shipping",
+                    "total_cost",
+                    "estimated_parts_cost",
+                    "estimated_parts_cost_available",
+                    "parts_pricing_status",
+                    "parts_pricing_label",
+                    "resale_value",
+                    "resale_confidence",
+                    "alert_decision",
+                    "alert_tier",
+                    "availability_status",
+                    "manual_review_needed",
+                    "score",
+                    "status",
                     "manual_review_reason",
                 )
             }
-            for r in opportunities[:5]
+            for r in opportunities[:3]
         ],
         "findings": [
             {
@@ -943,7 +1012,7 @@ def generate_report(runtime, user, *, now=None, refresh=False):
                 "status": r["status"],
                 "revision": r["revision"],
             }
-            for r in finding_rows(runtime.storage, uid, 20)
+            for r in journal[:50]
         ],
         "limitations": analysis.get("limitations", []),
         "proposed_improvements": analysis.get("proposed_improvements", []),
@@ -957,6 +1026,7 @@ def generate_report(runtime, user, *, now=None, refresh=False):
             "provider_acceptance_is_phone_display_proof": False,
         },
     }
+    content["briefing"] = briefing_for(content)
     report_id = existing[0]["id"] if existing else uuid.uuid4().hex
     title = "Notifierr daily intelligence · " + day
     write(
@@ -964,21 +1034,85 @@ def generate_report(runtime, user, *, now=None, refresh=False):
         "INSERT INTO intelligence_reports (id,user_id,report_day,title,content_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,report_day) DO UPDATE SET content_json=excluded.content_json,updated_at=excluded.updated_at",
         (report_id, uid, day, title, dump(content), now.isoformat(), now.isoformat()),
     )
+    return report_id
+
+
+def queue_daily_report(runtime, user, now):
+    """Delivery is independent of review/report generation, including early previews."""
+    if now.astimezone(EASTERN).hour < 8:
+        return None
+    day = now.astimezone(EASTERN).date().isoformat()
+    if rows(
+        runtime.storage,
+        "SELECT id FROM intelligence_notices WHERE user_id=? AND event_key=? LIMIT 1",
+        (user["id"], "daily:" + day),
+    ):
+        return None
+    report_id = generate_report(runtime, user, now=now, refresh=True)
+    saved = rows(
+        runtime.storage,
+        "SELECT title,content_json FROM intelligence_reports WHERE id=? AND user_id=?",
+        (report_id, user["id"]),
+    )[0]
     queue_notice(
         runtime,
-        uid,
+        user["id"],
         "daily:" + day,
-        {
-            "title": title,
-            "body": ("Analysis incomplete. " if content["incomplete"] else "")
-            + content["conclusion"][:200],
-            "url": "/?report=" + report_id,
-            "tag": "notifierr-daily-" + day,
-            "tier": "DAILY",
-        },
+        report_notice(json.loads(saved["content_json"]), report_id, saved["title"]),
         now,
     )
     return report_id
+
+
+def queue_discovery_notices(runtime, uid, run_id, now=None):
+    """Only significant consequences notify; recurring evidence stays in the journal."""
+    now = now or utcnow()
+    events = rows(
+        runtime.storage,
+        "SELECT e.finding_id,e.change,e.payload_json,f.revision FROM intelligence_finding_events e JOIN intelligence_findings f ON f.id=e.finding_id AND f.user_id=e.user_id WHERE e.run_id=? AND e.user_id=?",
+        (run_id, uid),
+    )
+    candidates = []
+    for e in events:
+        f = json.loads(e["payload_json"])
+        if (
+            e["change"] not in {"new", "developing"}
+            or not priority(f)
+            or f.get("confidence") == "low"
+            or not f.get("notification_reason")
+            or (priority(f) == 2 and f.get("confidence") != "high")
+            or (e["change"] == "developing" and not f.get("material_change"))
+        ):
+            continue
+        candidates.append((priority(f), e, f))
+    for rank, e, f in sorted(candidates, key=lambda c: c[0], reverse=True)[:3]:
+        prefix = "discovery:" + e["finding_id"] + ":"
+        recent = rows(
+            runtime.storage,
+            "SELECT event_key FROM intelligence_notices WHERE user_id=? AND event_key LIKE ? AND created_at>? LIMIT 20",
+            (uid, prefix + "%", (now - timedelta(hours=24)).isoformat()),
+        )
+        if recent and (
+            rank < 2 or any(r["event_key"].endswith(":urgent") for r in recent)
+        ):
+            continue
+        brief = finding_brief(f)
+        key = prefix + str(e["revision"]) + ":" + f["significance"]
+        queue_notice(
+            runtime,
+            uid,
+            key,
+            {
+                "title": ("Notifierr · Attention: " if rank == 2 else "Notifierr · ")
+                + brief["title"],
+                "body": f["notification_reason"],
+                "url": "/?discovery=" + e["finding_id"],
+                "tag": "notifierr-discovery-" + e["finding_id"],
+                "tier": "DISCOVERY",
+                "priority": f["significance"],
+            },
+            now,
+        )
 
 
 async def housekeeping(runtime, now=None):
@@ -1050,5 +1184,5 @@ async def housekeeping(runtime, now=None):
                 },
                 now,
             )
-        generate_report(runtime, user, now=now)
+        queue_daily_report(runtime, user, now)
     await dispatch_notices(runtime, now)

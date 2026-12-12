@@ -163,7 +163,9 @@ def test_daily_eastern_schedule_and_zero_opportunity_notice(
     r, user = runtime
     monkeypatch.setattr(r, "_decorate_dashboard_items", lambda *_: [])
     assert intel.generate_report(r, user, now=datetime.fromisoformat(before)) is None
-    report_id = intel.generate_report(r, user, now=datetime.fromisoformat(after))
+    assert intel.queue_daily_report(r, user, datetime.fromisoformat(before)) is None
+    report_id = intel.queue_daily_report(r, user, datetime.fromisoformat(after))
+    assert intel.queue_daily_report(r, user, datetime.fromisoformat(after)) is None
     assert report_id == intel.generate_report(
         r, user, now=datetime.fromisoformat(after)
     )
@@ -578,3 +580,163 @@ def test_expired_saved_result_does_not_block_future_reviews(tmp_path):
         assert recover_pending(client, tmp_path) == ["expired-run"]
     assert not pending.exists()
     assert (directory / "publication-expired.json").exists()
+
+
+def test_preview_generation_is_separate_from_eastern_daily_delivery(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    monkeypatch.setattr(r, "_decorate_dashboard_items", lambda *_: [])
+    early = datetime(2026, 12, 12, 6, tzinfo=timezone.utc)
+    due = datetime(2026, 12, 12, 13, tzinfo=timezone.utc)
+    report = intel.generate_report(r, user, now=early, force=True)
+    assert report
+    assert not intel.rows(r.storage, "SELECT * FROM intelligence_notices")
+    assert intel.queue_daily_report(r, user, early) is None
+    assert intel.queue_daily_report(r, user, due) == report
+    assert intel.queue_daily_report(r, user, due) is None
+    notices = intel.rows(r.storage, "SELECT * FROM intelligence_notices")
+    assert len(notices) == 1
+    saved = intel.rows(r.storage, "SELECT * FROM intelligence_reports")[0]
+    assert json.loads(saved["content_json"])["generated_at"] == due.isoformat()
+    assert "?report=" in json.loads(notices[0]["payload_json"])["url"]
+
+
+def test_legacy_report_projection_keeps_complete_technical_content():
+    from backend.intelligence_api import content_for_presentation
+
+    old = {
+        "conclusion": "A meaningful first sentence. " * 80,
+        "incomplete": True,
+        "findings": [{"evidence": "Complete supporting text"}],
+    }
+    projected = content_for_presentation(old)
+    assert projected["conclusion"] == old["conclusion"]
+    assert projected["findings"] == old["findings"]
+    assert len(projected["briefing"]["summary"]) <= 360
+    assert projected["briefing"]["legacy_excerpt"]
+    assert "briefing" not in old
+
+
+def test_new_report_uses_shared_briefing_and_limits_eligible_opportunities(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "structured-briefing", "supported-model")
+    analysis = result()
+    analysis["briefing"] = {
+        "headline": "Check repair scope before buying",
+        "summary": "Some attractive listings omit extra defects. Verify the full repair scope before acting on their estimates.",
+        "market_observation": "Search attribution does not establish marketplace recall.",
+        "attention": ["Check charging-port damage."],
+        "uncertainty": "Repair and resale outcomes are unverified.",
+        "notification": "Extra defects may erase the apparent margin. Verify repair scope first.",
+    }
+    intel.finish_run(r, user, run["run_id"], run["lease_token"], result=analysis)
+    listings = [
+        {
+            "item_id": str(i),
+            "estimated_profit": i,
+            "profit_low": 0,
+            "profit_high": i + 100,
+            "alert_decision": {"eligible": True},
+            "parts_pricing_status": "estimated",
+        }
+        for i in range(5)
+    ]
+    listings.append(
+        {
+            "item_id": "blocked",
+            "estimated_profit": 9999,
+            "alert_decision": {"eligible": False},
+        }
+    )
+    monkeypatch.setattr(r, "_decorate_dashboard_items", lambda *_: listings)
+    key = intel.generate_report(r, user, force=True)
+    report = json.loads(
+        intel.rows(
+            r.storage,
+            "SELECT content_json FROM intelligence_reports WHERE id=?",
+            (key,),
+        )[0]["content_json"]
+    )
+    assert report["briefing"] == analysis["briefing"]
+    assert len(report["opportunities"]) == 3
+    assert all(
+        o["item_id"] != "blocked" and o["profit_low"] == 0
+        for o in report["opportunities"]
+    )
+    assert not report[
+        "daily_discoveries"
+    ]  # Existing routine developer evidence is not a significant daily discovery.
+
+
+def test_significant_discoveries_are_independent_deduplicated_and_prioritized(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    supplied = snapshot()
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: supplied)
+    now = intel.utcnow()
+
+    def publish(key, significance="notable", material=False):
+        started = intel.start_run(r, user, key, "supported-model")
+        analysis = result()
+        analysis["input_digest"] = intel.review_digest(supplied)
+        analysis["findings"][0].update(
+            significance=significance,
+            material_change=material,
+            notification_reason="A newly confirmed omitted repair changes the purchasing decision.",
+        )
+        intel.finish_run(
+            r, user, started["run_id"], started["lease_token"], result=analysis
+        )
+        return started["run_id"]
+
+    first = publish("notable-new")
+    intel.queue_discovery_notices(r, user["id"], first, now)
+    intel.queue_discovery_notices(r, user["id"], first, now)
+    notices = intel.rows(r.storage, "SELECT * FROM intelligence_notices")
+    assert len(notices) == 1
+    finding_id = intel.finding_rows(r.storage, user["id"])[0]["id"]
+    assert json.loads(notices[0]["payload_json"])["url"] == "/?discovery=" + finding_id
+    supplied["records"][0]["content_hash"] = "h2"
+    ordinary = publish("ordinary-recurrence")
+    intel.queue_discovery_notices(r, user["id"], ordinary, now + timedelta(hours=1))
+    assert len(intel.rows(r.storage, "SELECT * FROM intelligence_notices")) == 1
+    supplied["records"][0]["content_hash"] = "h3"
+    escalation = publish("urgent-escalation", "urgent", True)
+    # Urgent requires high confidence, not a merely medium-confidence hypothesis.
+    intel.queue_discovery_notices(r, user["id"], escalation, now + timedelta(hours=2))
+    assert len(intel.rows(r.storage, "SELECT * FROM intelligence_notices")) == 1
+
+
+def test_research_detail_and_developments_are_user_scoped_and_hide_lease(
+    runtime, monkeypatch
+):
+    r, user = runtime
+    monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())
+    run = intel.start_run(r, user, "research-read-scope", "supported-model")
+    intel.finish_run(r, user, run["run_id"], run["lease_token"], result=result())
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    path = "/intelligence/runs/" + run["run_id"]
+    assert client.get(path).status_code == 401
+    detail = client.get(path, headers=headers).json()
+    assert "lease_token" not in json.dumps(detail)
+    assert detail["result"]["daily_conclusion"] == result()["daily_conclusion"]
+    assert client.get("/intelligence/runs/other", headers=headers).status_code == 404
+    events = client.get("/intelligence/developments", headers=headers).json()[
+        "developments"
+    ]
+    finding = client.get(
+        "/intelligence/findings/" + events[0]["finding_id"], headers=headers
+    )
+    assert finding.status_code == 200
+    assert (
+        client.get("/intelligence/findings/other", headers=headers).status_code == 404
+    )
