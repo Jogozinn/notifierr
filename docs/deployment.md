@@ -90,3 +90,7 @@ ALTER ROLE notifierr_auditor SET default_transaction_read_only = on;
 ```
 
 Set `AUDIT_DATABASE_URL` in the Windows user environment to that role's URL. Run `scripts/run_cloud_audit.ps1` manually, or install the daily start-when-available task with `scripts/install_cloud_audit_task.ps1`. The auditor also sets every connection and transaction read-only, reads only rows beyond its local cursor, and stores reports/cursor under ignored local `audit/cloud*` paths. It proposes review items; it never rewrites production rules or rescoring history.
+
+## Autonomous intelligence release
+
+The existing hosted scan job also generates due daily reports and retries durable notifications. The independent authenticated Windows Codex runner performs six-hour reviews without a paid API. See [operations and verified release checkpoint](autonomous-intelligence.md) for the additive migration, scoped credential, supported model, schedule, recovery, real production validation and operating limits. See [the first actual intelligence report](intelligence-report-2026-12-11.md) for evidence and reviewable regression proposals.

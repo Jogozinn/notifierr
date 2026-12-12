@@ -168,6 +168,28 @@ def publish_saved(client, run_id, result):
         time.sleep(min(30, 2 ** (attempt + 1)))
 
 
+def recover_pending(client, output_dir):
+    expired = []
+    for pending in sorted(output_dir.glob("*/publication-pending.json")):
+        saved = json.loads(pending.read_text(encoding="utf-8"))
+        try:
+            answer = publish_saved(client, saved["run_id"], saved["result"])
+        except httpx.HTTPStatusError as exc:
+            # An overnight restart must not keep every future review blocked by an
+            # expired run. Preserve the result; the server records/reclaims expiry.
+            if exc.response.status_code == 409 and exc.response.json().get(
+                "detail"
+            ) in {"Run lease expired", "Run is unavailable or no longer owned"}:
+                pending.rename(pending.with_name("publication-expired.json"))
+                expired.append(saved["run_id"])
+                continue
+            raise
+        if answer.get("status") == "failed":
+            raise RuntimeError("Saved analysis failed production completion checks")
+        pending.unlink()
+    return expired
+
+
 def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end=None):
     if not api_url.startswith("https://") or len(token) < 32:
         raise ValueError(
@@ -182,12 +204,7 @@ def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end
         timeout=120,
         follow_redirects=False,
     ) as client:
-        for pending in sorted(output_dir.glob("*/publication-pending.json")):
-            saved = json.loads(pending.read_text(encoding="utf-8"))
-            answer = publish_saved(client, saved["run_id"], saved["result"])
-            if answer.get("status") == "failed":
-                raise RuntimeError("Saved analysis failed production completion checks")
-            pending.unlink()
+        expired_publications = recover_pending(client, output_dir)
         history_dir = Path(__file__).resolve().parents[2] / "audit" / "recommendations"
         historical_context = [
             {
@@ -341,6 +358,7 @@ def run(*, api_url, token, codex, model, output_dir, request_key=None, study_end
                 "run_id": run_id,
                 "result_path": str(output),
                 "selected_records": len(snapshot["records"]),
+                "expired_publications_preserved": expired_publications,
             }
         except BaseException as exc:
             if process is not None and process.poll() is None:

@@ -558,3 +558,23 @@ def test_publication_retries_temporary_outage_without_reexecuting_ai(monkeypatch
             runner.publish_saved(client, "saved-run", result())["status"] == "completed"
         )
     assert len(attempts) == 2
+
+
+def test_expired_saved_result_does_not_block_future_reviews(tmp_path):
+    import httpx
+    from backend.scripts.intelligence_review import recover_pending
+
+    directory = tmp_path / "expired-run"
+    directory.mkdir()
+    pending = directory / "publication-pending.json"
+    pending.write_text(json.dumps({"run_id": "expired-run", "result": result()}))
+
+    def transport(request):
+        return httpx.Response(409, json={"detail": "Run lease expired"})
+
+    with httpx.Client(
+        base_url="https://example.test", transport=httpx.MockTransport(transport)
+    ) as client:
+        assert recover_pending(client, tmp_path) == ["expired-run"]
+    assert not pending.exists()
+    assert (directory / "publication-expired.json").exists()

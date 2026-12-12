@@ -83,3 +83,7 @@ The audit document passed UTF-8, trailing-whitespace, and final-newline checks. 
 Initial sandbox network calls failed, then explicit read-only network access succeeded. The first Neon connection was rejected because its pooler disallows `statement_timeout` in startup options; a transaction-scoped `SET LOCAL` inside `BEGIN READ ONLY` succeeded. Neither event is evidence of a production database outage.
 
 Application tests/builds, migration changes, accelerated soak, deployments, AI model repairs, schedule changes, Discord setup, and the requested first persisted daily intelligence report were **not performed** because the user explicitly limited this turn to the operational audit and plan. The autonomous intelligence release is **incomplete**. Phone push alone is now verified operational after device re-enrollment; automatic recovery from another expired subscription remains an implementation task.
+
+## Authorized implementation follow-up
+
+The user subsequently authorized the full release. This audit remains the historical baseline; current implementation, deployment, actual AI/report/phone validation and remaining limits are recorded in [the autonomous intelligence release checkpoint](autonomous-intelligence.md).
