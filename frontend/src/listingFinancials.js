@@ -12,8 +12,9 @@ export function money(value) {
 }
 
 export function listingFinancials(item = {}) {
-  const available = item.estimated_profit_available !== false;
-  const expected = available ? numberOrNull(item.profit_mid ?? item.estimated_profit) : null;
+  const available = item.estimated_profit_available !== false &&
+    item.cash_profit_available !== false && item.cash_profit_analysis?.available !== false;
+  const expected = available ? numberOrNull(item.estimated_profit ?? item.profit_mid) : null;
   const conservative = available ? numberOrNull(item.profit_low) : null;
   const upside = available ? numberOrNull(item.profit_high) : null;
   const repair = item.estimated_parts_cost_available === false ? null : numberOrNull(item.estimated_parts_cost);
@@ -22,7 +23,7 @@ export function listingFinancials(item = {}) {
     expected, conservative, upside, repair,
     landed: numberOrNull(item.total_cost) ?? (price !== null && shipping !== null ? price + shipping : null),
     resale: numberOrNull(item.resale_mid ?? item.resale_value),
-    reserve: numberOrNull(item.risk_buffer),
+    reserve: numberOrNull(item.planning_risk_reserve ?? item.cash_profit_analysis?.risk_reserve ?? item.risk_buffer),
     eligible: item.alert_decision?.eligible ?? item.tier_eligible ?? null,
     repairUncertain: !["verified_screenshot", "verified_screenshot_and_page", "user_override", "verified"].includes(item.parts_pricing_status),
   };

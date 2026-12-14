@@ -124,7 +124,8 @@ def test_card_projection_does_not_change_financial_values_or_eligibility():
         "estimated_profit_available": False,
         "alert_decision": {"eligible": False, "blocking_reasons": ["HARD_RISK"]},
         "raw_description": "full description",
-        "cash_profit_analysis": {"large": "data"},
+        "risk_buffer": 80,
+        "cash_profit_analysis": {"large": "data", "risk_reserve": 20, "available": False},
     }
     projected = card(item)
     assert projected["profit_low"] == 0
@@ -132,6 +133,9 @@ def test_card_projection_does_not_change_financial_values_or_eligibility():
     assert projected["estimated_profit_available"] is False
     assert projected["alert_decision"] == item["alert_decision"]
     assert "cash_profit_analysis" not in projected
+    assert projected["risk_buffer"] == 80
+    assert projected["planning_risk_reserve"] == 20
+    assert projected["cash_profit_available"] is False
 
 
 def test_stats_batches_corrections_instead_of_one_query_per_listing(

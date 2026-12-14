@@ -62,4 +62,10 @@ CARD_FIELDS = (
 
 def card(item):
     """Full evidence, correction editors and research are loaded through detail."""
-    return {key: item[key] for key in CARD_FIELDS if key in item}
+    result = {key: item[key] for key in CARD_FIELDS if key in item}
+    analysis = item.get("cash_profit_analysis") or {}
+    if "available" in analysis:
+        result["cash_profit_available"] = analysis["available"]
+    if "risk_reserve" in analysis:
+        result["planning_risk_reserve"] = analysis["risk_reserve"]
+    return result

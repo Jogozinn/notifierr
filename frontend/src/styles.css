@@ -1480,8 +1480,8 @@ select {
   --border-strong: rgba(199, 210, 230, 0.18);
   --text-main: #f4f7fb;
   --text-soft: #c5ceda;
-  --text-muted: #7e8999;
-  --text-faint: #586273;
+  --text-muted: #9aa6b8;
+  --text-faint: #8794a8;
   --primary: #8b5cf6;
   --primary-strong: #a78bfa;
   --primary-soft: #c4b5fd;
@@ -3958,6 +3958,7 @@ body,
   .deal-list:not(.intelligence-listings) .deal-media img,
   .deal-list:not(.intelligence-listings) .image-placeholder { width: 64px; height: 64px; }
   .deal-list:not(.intelligence-listings) .deal-actions { display: flex; grid-column: 2; flex-direction: row; justify-content: flex-start; flex-wrap: wrap; }
+  .deal-list:not(.intelligence-listings) .deal-actions > * { width: auto; flex: 1 1 auto; min-width: 0; }
   .deal-list .deal-card-expanded { grid-column: 1 / -1; }
 }
 @media (min-width: 761px) and (max-width: 1000px) {
