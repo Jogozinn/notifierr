@@ -1,0 +1,927 @@
+{
+  "date": "2026-12-13",
+  "timezone": "America/New_York",
+  "method": "Read-only owner browser, no asset/API overrides for production samples. Durations include body read. Bytes are decoded API JSON, not compressed wire bytes. Network settle includes 500ms browser idle; first card is DOM insertion from navigation start.",
+  "before": [
+    {
+      "captured_at": "2026-12-14T01:17:51.614Z",
+      "network_settle_ms": 9919,
+      "first_card_render_ms": 4990.29999999702,
+      "requests": [
+        {
+          "path": "/auth/status",
+          "status": 200,
+          "duration_ms": 85,
+          "decoded_bytes": 521,
+          "server_performance": null
+        },
+        {
+          "path": "/intelligence/status",
+          "status": 200,
+          "duration_ms": 682,
+          "decoded_bytes": 16706,
+          "server_performance": null
+        },
+        {
+          "path": "/admin/polling/status",
+          "status": 200,
+          "duration_ms": 874,
+          "decoded_bytes": 2360,
+          "server_performance": null
+        },
+        {
+          "path": "/items/dashboard/counts?include_secondary=true",
+          "status": 200,
+          "duration_ms": 2310,
+          "decoded_bytes": 460,
+          "server_performance": {
+            "elapsed_ms": 1932.8,
+            "source_rows": 538,
+            "hot_hours": 36,
+            "lightweight": true
+          },
+          "cache_hit": false,
+          "source_truncated": false
+        },
+        {
+          "path": "/items/dashboard/preview?limit=12",
+          "status": 200,
+          "duration_ms": 4822,
+          "decoded_bytes": 84679,
+          "server_performance": {
+            "elapsed_ms": 4437.9,
+            "source_rows": 538,
+            "returned_items": 8,
+            "hot_hours": 36,
+            "lightweight": true
+          },
+          "item_count": 8,
+          "source_truncated": false
+        },
+        {
+          "path": "/stats",
+          "status": 200,
+          "duration_ms": 6916,
+          "decoded_bytes": 1220,
+          "server_performance": null
+        }
+      ],
+      "decoded_api_bytes": 105946,
+      "card_count": 8,
+      "scripts": [
+        "https://notifierr.notifierr.workers.dev/assets/index-C7H4l16T.js"
+      ]
+    },
+    {
+      "captured_at": "2026-12-14T01:18:56.200Z",
+      "network_settle_ms": 9876,
+      "first_card_render_ms": 4967.20000000298,
+      "requests": [
+        {
+          "path": "/auth/status",
+          "status": 200,
+          "duration_ms": 44,
+          "decoded_bytes": 521,
+          "server_performance": null
+        },
+        {
+          "path": "/intelligence/status",
+          "status": 200,
+          "duration_ms": 274,
+          "decoded_bytes": 16706,
+          "server_performance": null
+        },
+        {
+          "path": "/admin/polling/status",
+          "status": 200,
+          "duration_ms": 1004,
+          "decoded_bytes": 2360,
+          "server_performance": null
+        },
+        {
+          "path": "/items/dashboard/counts?include_secondary=true",
+          "status": 200,
+          "duration_ms": 2301,
+          "decoded_bytes": 460,
+          "server_performance": {
+            "elapsed_ms": 2097.4,
+            "source_rows": 538,
+            "hot_hours": 36,
+            "lightweight": true
+          },
+          "cache_hit": false,
+          "source_truncated": false
+        },
+        {
+          "path": "/items/dashboard/preview?limit=12",
+          "status": 200,
+          "duration_ms": 4825,
+          "decoded_bytes": 84671,
+          "server_performance": {
+            "elapsed_ms": 4694.8,
+            "source_rows": 538,
+            "returned_items": 8,
+            "hot_hours": 36,
+            "lightweight": true
+          },
+          "item_count": 8,
+          "source_truncated": false
+        },
+        {
+          "path": "/stats",
+          "status": 200,
+          "duration_ms": 6906,
+          "decoded_bytes": 1220,
+          "server_performance": null
+        }
+      ],
+      "decoded_api_bytes": 105938,
+      "card_count": 8,
+      "scripts": [
+        "https://notifierr.notifierr.workers.dev/assets/index-C7H4l16T.js"
+      ]
+    }
+  ],
+  "after_cold": [
+    {
+      "captured_at": "2026-12-14T01:53:09.417Z",
+      "network_settle_ms": 2239,
+      "first_card_render_ms": 1725.3999999910593,
+      "requests": [
+        {
+          "path": "/auth/status",
+          "status": 200,
+          "duration_ms": 83,
+          "decoded_bytes": 521,
+          "server_performance": null
+        },
+        {
+          "path": "/intelligence/status?compact=true",
+          "status": 200,
+          "duration_ms": 155,
+          "decoded_bytes": 747,
+          "server_performance": null
+        },
+        {
+          "path": "/admin/polling/status",
+          "status": 200,
+          "duration_ms": 556,
+          "decoded_bytes": 2360,
+          "server_performance": null
+        },
+        {
+          "path": "/items/dashboard/overview?limit=12",
+          "status": 200,
+          "duration_ms": 1172,
+          "decoded_bytes": 15709,
+          "server_performance": {
+            "elapsed_ms": 1000.7,
+            "source_rows": 542,
+            "hot_hours": 36,
+            "lightweight": true,
+            "returned_items": 6
+          },
+          "item_count": 6,
+          "cache_hit": false,
+          "source_truncated": false
+        }
+      ],
+      "decoded_api_bytes": 19337,
+      "card_count": 6,
+      "scripts": [
+        "https://notifierr.notifierr.workers.dev/assets/index-BSIXjVYG.js"
+      ]
+    },
+    {
+      "captured_at": "2026-12-14T01:55:07.770Z",
+      "network_settle_ms": 4136,
+      "first_card_render_ms": 3614.2000000029802,
+      "requests": [
+        {
+          "path": "/auth/status",
+          "status": 200,
+          "duration_ms": 128,
+          "decoded_bytes": 521,
+          "server_performance": null
+        },
+        {
+          "path": "/intelligence/status?compact=true",
+          "status": 200,
+          "duration_ms": 484,
+          "decoded_bytes": 747,
+          "server_performance": null
+        },
+        {
+          "path": "/admin/polling/status",
+          "status": 200,
+          "duration_ms": 992,
+          "decoded_bytes": 2360,
+          "server_performance": null
+        },
+        {
+          "path": "/items/dashboard/overview?limit=12",
+          "status": 200,
+          "duration_ms": 3198,
+          "decoded_bytes": 15713,
+          "server_performance": {
+            "elapsed_ms": 2407.3,
+            "source_rows": 541,
+            "hot_hours": 36,
+            "lightweight": true,
+            "returned_items": 6
+          },
+          "item_count": 6,
+          "cache_hit": false,
+          "source_truncated": false
+        }
+      ],
+      "decoded_api_bytes": 19341,
+      "card_count": 6,
+      "scripts": [
+        "https://notifierr.notifierr.workers.dev/assets/index-Uc-YJ5D8.js"
+      ]
+    },
+    {
+      "captured_at": "2026-12-14T02:03:25.851Z",
+      "network_settle_ms": 2647,
+      "first_card_render_ms": 2137.3999999910593,
+      "requests": [
+        {
+          "path": "/auth/status",
+          "status": 200,
+          "duration_ms": 80,
+          "decoded_bytes": 521,
+          "server_performance": null
+        },
+        {
+          "path": "/intelligence/status?compact=true",
+          "status": 200,
+          "duration_ms": 58,
+          "decoded_bytes": 747,
+          "server_performance": null
+        },
+        {
+          "path": "/admin/polling/status",
+          "status": 200,
+          "duration_ms": 154,
+          "decoded_bytes": 2360,
+          "server_performance": null
+        },
+        {
+          "path": "/items/dashboard/overview?limit=12",
+          "status": 200,
+          "duration_ms": 1863,
+          "decoded_bytes": 15702,
+          "server_performance": {
+            "elapsed_ms": 1599.5,
+            "source_rows": 543,
+            "hot_hours": 36,
+            "lightweight": true,
+            "returned_items": 6
+          },
+          "item_count": 6,
+          "cache_hit": false,
+          "source_truncated": false
+        }
+      ],
+      "decoded_api_bytes": 19330,
+      "card_count": 6,
+      "scripts": [
+        "https://notifierr.notifierr.workers.dev/assets/index-Uc-YJ5D8.js"
+      ]
+    },
+    {
+      "captured_at": "2026-12-14T02:13:30.459Z",
+      "network_settle_ms": 6000,
+      "first_card_render_ms": 5473.29999999702,
+      "requests": [
+        {
+          "path": "/auth/status",
+          "status": 200,
+          "duration_ms": 386,
+          "decoded_bytes": 521,
+          "server_performance": null
+        },
+        {
+          "path": "/intelligence/status?compact=true",
+          "status": 200,
+          "duration_ms": 582,
+          "decoded_bytes": 747,
+          "server_performance": null
+        },
+        {
+          "path": "/admin/polling/status",
+          "status": 200,
+          "duration_ms": 2596,
+          "decoded_bytes": 2360,
+          "server_performance": null
+        },
+        {
+          "path": "/items/dashboard/overview?limit=12",
+          "status": 200,
+          "duration_ms": 5001,
+          "decoded_bytes": 16053,
+          "server_performance": {
+            "elapsed_ms": 4197,
+            "source_rows": 541,
+            "hot_hours": 36,
+            "lightweight": true,
+            "returned_items": 6
+          },
+          "item_count": 6,
+          "cache_hit": false,
+          "source_truncated": false
+        }
+      ],
+      "decoded_api_bytes": 19681,
+      "card_count": 6,
+      "scripts": [
+        "https://notifierr.notifierr.workers.dev/assets/index-BvzQAUCi.js"
+      ]
+    }
+  ],
+  "after_warm": {
+    "captured_at": "2026-12-14T02:03:28.646Z",
+    "network_settle_ms": 857,
+    "first_card_render_ms": 258.79999999701977,
+    "requests": [
+      {
+        "path": "/auth/status",
+        "status": 200,
+        "duration_ms": 46,
+        "decoded_bytes": 521,
+        "server_performance": null
+      },
+      {
+        "path": "/items/dashboard/overview?limit=12",
+        "status": 200,
+        "duration_ms": 77,
+        "decoded_bytes": 15703,
+        "server_performance": {
+          "elapsed_ms": 1599.5,
+          "source_rows": 543,
+          "hot_hours": 36,
+          "lightweight": true,
+          "returned_items": 6
+        },
+        "item_count": 6,
+        "cache_hit": true,
+        "source_truncated": false
+      },
+      {
+        "path": "/intelligence/status?compact=true",
+        "status": 200,
+        "duration_ms": 84,
+        "decoded_bytes": 747,
+        "server_performance": null
+      },
+      {
+        "path": "/admin/polling/status",
+        "status": 200,
+        "duration_ms": 168,
+        "decoded_bytes": 2360,
+        "server_performance": null
+      }
+    ],
+    "decoded_api_bytes": 19331,
+    "card_count": 6,
+    "scripts": [
+      "https://notifierr.notifierr.workers.dev/assets/index-Uc-YJ5D8.js"
+    ]
+  },
+  "cohort_limit": "Live sequential observations, not an identical-data experiment: before 538 source rows / 8 cards; after 541\u2013542 source rows / 6 cards. No production performance percentage is presented as a controlled causal estimate.",
+  "controlled_sql_before": {
+    "phase": "before",
+    "rows": 538,
+    "scope": "Synthetic SQLite owner fixture using unchanged application methods; counts include request auth/default checks and SQL writes. Not production PostgreSQL timings/query counts.",
+    "requests": [
+      {
+        "path": "/items/dashboard/counts?include_secondary=true",
+        "status": 200,
+        "sql_statements": 33,
+        "by_kind": {
+          "SELECT": 11,
+          "BEGIN": 2,
+          "INSERT": 16,
+          "COMMIT": 2,
+          "SELECT\n": 2
+        },
+        "elapsed_ms_local_only": 244.3,
+        "decoded_bytes": 458,
+        "server_performance": {
+          "elapsed_ms": 181.6,
+          "source_rows": 538,
+          "hot_hours": 36,
+          "lightweight": true
+        }
+      },
+      {
+        "path": "/items/dashboard/preview?limit=12",
+        "status": 200,
+        "sql_statements": 123,
+        "by_kind": {
+          "SELECT": 41,
+          "BEGIN": 7,
+          "INSERT": 56,
+          "COMMIT": 7,
+          "SELECT\n": 12
+        },
+        "elapsed_ms_local_only": 493.0,
+        "decoded_bytes": 218,
+        "server_performance": {
+          "elapsed_ms": 443.3,
+          "source_rows": 538,
+          "returned_items": 0,
+          "hot_hours": 36,
+          "lightweight": true
+        }
+      },
+      {
+        "path": "/stats",
+        "status": 200,
+        "sql_statements": 537,
+        "by_kind": {
+          "SELECT": 15,
+          "BEGIN": 2,
+          "INSERT": 16,
+          "COMMIT": 2,
+          "SELECT\n": 502
+        },
+        "elapsed_ms_local_only": 795.4,
+        "decoded_bytes": 832,
+        "server_performance": null
+      }
+    ]
+  },
+  "controlled_sql_after": {
+    "phase": "after",
+    "rows": 538,
+    "scope": "Synthetic SQLite owner fixture using unchanged application methods; counts include request auth/default checks and SQL writes. Not production PostgreSQL timings/query counts.",
+    "requests": [
+      {
+        "path": "/items/dashboard/counts?include_secondary=true",
+        "status": 200,
+        "sql_statements": 33,
+        "by_kind": {
+          "SELECT": 11,
+          "BEGIN": 2,
+          "INSERT": 16,
+          "COMMIT": 2,
+          "SELECT\n": 2
+        },
+        "elapsed_ms_local_only": 256.6,
+        "decoded_bytes": 458,
+        "server_performance": {
+          "elapsed_ms": 185.4,
+          "source_rows": 538,
+          "hot_hours": 36,
+          "lightweight": true
+        }
+      },
+      {
+        "path": "/items/dashboard/preview?limit=12",
+        "status": 200,
+        "sql_statements": 123,
+        "by_kind": {
+          "SELECT": 41,
+          "BEGIN": 7,
+          "INSERT": 56,
+          "COMMIT": 7,
+          "SELECT\n": 12
+        },
+        "elapsed_ms_local_only": 564.6,
+        "decoded_bytes": 218,
+        "server_performance": {
+          "elapsed_ms": 503.2,
+          "source_rows": 538,
+          "returned_items": 0,
+          "hot_hours": 36,
+          "lightweight": true
+        }
+      },
+      {
+        "path": "/stats",
+        "status": 200,
+        "sql_statements": 55,
+        "by_kind": {
+          "SELECT": 22,
+          "BEGIN": 3,
+          "INSERT": 24,
+          "COMMIT": 3,
+          "SELECT\n": 3
+        },
+        "elapsed_ms_local_only": 333.5,
+        "decoded_bytes": 832,
+        "server_performance": null
+      },
+      {
+        "path": "/items/dashboard/overview?limit=12",
+        "status": 200,
+        "sql_statements": 33,
+        "by_kind": {
+          "SELECT": 11,
+          "BEGIN": 2,
+          "INSERT": 16,
+          "COMMIT": 2,
+          "SELECT\n": 2
+        },
+        "elapsed_ms_local_only": 276.7,
+        "decoded_bytes": 516,
+        "server_performance": {
+          "elapsed_ms": 190.5,
+          "source_rows": 538,
+          "hot_hours": 36,
+          "lightweight": true,
+          "returned_items": 0
+        }
+      }
+    ]
+  },
+  "viewports": {
+    "checked": [
+      {
+        "view": "dashboard",
+        "width": 320,
+        "overflow": false
+      },
+      {
+        "view": "dashboard",
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "view": "dashboard",
+        "width": 430,
+        "overflow": false
+      },
+      {
+        "view": "dashboard",
+        "width": 768,
+        "overflow": false
+      },
+      {
+        "view": "dashboard",
+        "width": 1280,
+        "overflow": false
+      },
+      {
+        "view": "dashboard",
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "width": 320,
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "width": 430,
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "width": 768,
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "width": 1280,
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "view": "admin",
+        "width": 320,
+        "overflow": false
+      },
+      {
+        "view": "admin",
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "view": "admin",
+        "width": 430,
+        "overflow": false
+      },
+      {
+        "view": "admin",
+        "width": 768,
+        "overflow": false
+      },
+      {
+        "view": "admin",
+        "width": 1280,
+        "overflow": false
+      },
+      {
+        "view": "admin",
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "view": "Summary",
+        "width": 320,
+        "overflow": false
+      },
+      {
+        "view": "Summary",
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "view": "Summary",
+        "width": 430,
+        "overflow": false
+      },
+      {
+        "view": "Summary",
+        "width": 768,
+        "overflow": false
+      },
+      {
+        "view": "Summary",
+        "width": 1280,
+        "overflow": false
+      },
+      {
+        "view": "Summary",
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "view": "Discoveries",
+        "width": 320,
+        "overflow": false
+      },
+      {
+        "view": "Discoveries",
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "view": "Discoveries",
+        "width": 430,
+        "overflow": false
+      },
+      {
+        "view": "Discoveries",
+        "width": 768,
+        "overflow": false
+      },
+      {
+        "view": "Discoveries",
+        "width": 1280,
+        "overflow": false
+      },
+      {
+        "view": "Discoveries",
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "view": "History",
+        "width": 320,
+        "overflow": false
+      },
+      {
+        "view": "History",
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "view": "History",
+        "width": 430,
+        "overflow": false
+      },
+      {
+        "view": "History",
+        "width": 768,
+        "overflow": false
+      },
+      {
+        "view": "History",
+        "width": 1280,
+        "overflow": false
+      },
+      {
+        "view": "History",
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "view": "Technical",
+        "width": 320,
+        "overflow": false
+      },
+      {
+        "view": "Technical",
+        "width": 390,
+        "overflow": false
+      },
+      {
+        "view": "Technical",
+        "width": 430,
+        "overflow": false
+      },
+      {
+        "view": "Technical",
+        "width": 768,
+        "overflow": false
+      },
+      {
+        "view": "Technical",
+        "width": 1280,
+        "overflow": false
+      },
+      {
+        "view": "Technical",
+        "width": 1440,
+        "overflow": false
+      }
+    ],
+    "lazy_supporting_research": {
+      "before": 0,
+      "after": 1
+    },
+    "errors": []
+  },
+  "filter_pagination": {
+    "ui_server_filter_paths": [
+      "?queue=high_quality&sort=newest&search=&limit=20&offset=0&include_ignored=false&include_stale=false&compact=true",
+      "?queue=high_quality&sort=price&search=&limit=20&offset=0&include_ignored=false&include_stale=false&compact=true",
+      "?queue=high_quality&sort=price&search=__audit_no_match__&limit=20&offset=0&include_ignored=false&include_stale=false&compact=true",
+      "?queue=all&sort=newest&search=&limit=50&offset=0&include_ignored=false&include_stale=false&compact=true",
+      "?queue=all&sort=newest&search=&limit=50&offset=50&include_ignored=false&include_stale=false&compact=true"
+    ],
+    "empty_search_visible": true,
+    "pagination": {
+      "pages": [
+        {
+          "offset": 0,
+          "status": 200,
+          "elapsed_ms": 2000.9000000059605,
+          "decoded_bytes": 118978,
+          "count": 50,
+          "total": 541,
+          "source_truncated": false
+        },
+        {
+          "offset": 50,
+          "status": 200,
+          "elapsed_ms": 1897,
+          "decoded_bytes": 116279,
+          "count": 50,
+          "total": 541,
+          "source_truncated": false
+        }
+      ],
+      "overlap": 0
+    }
+  },
+  "browser_regressions": {
+    "scope": "Isolated browser page, mocked timers and intercepted search/action responses; no owner listing changed.",
+    "overlapping_polls_prevented": true,
+    "hidden_poll_skipped": true,
+    "older_search_aborted": true,
+    "latest_search_preserved": true,
+    "watch": {
+      "method": "POST",
+      "url": "/items/audit-latest/watch"
+    }
+  },
+  "polling": {
+    "visible_window": {
+      "duration_ms": 139744,
+      "requests": [
+        {
+          "path": "/admin/polling/status",
+          "at": 1797213529070
+        },
+        {
+          "path": "/intelligence/status",
+          "at": 1797213544066
+        },
+        {
+          "path": "/admin/polling/status",
+          "at": 1797213574077
+        },
+        {
+          "path": "/intelligence/status",
+          "at": 1797213604073
+        },
+        {
+          "path": "/admin/polling/status",
+          "at": 1797213619072
+        }
+      ],
+      "visibility": "visible"
+    },
+    "native_background_visibility_verified": false,
+    "limitation": "Opening a second audit tab still reported document.visibilityState=visible. No native hidden-tab suspension claim. Controlled hidden-state/overlap tests passed.",
+    "configured_before_and_after_seconds": {
+      "scanner_status": 45,
+      "intelligence_health": 60
+    }
+  },
+  "theme_preferences": {
+    "supported_theme": "dark",
+    "checks": [
+      {
+        "preference": "light",
+        "body": "rgb(244, 247, 251)",
+        "card": "rgb(13, 17, 24)",
+        "title": "rgb(244, 247, 251)",
+        "figure": "rgb(45, 212, 163)",
+        "color_scheme": "dark"
+      },
+      {
+        "preference": "dark",
+        "body": "rgb(244, 247, 251)",
+        "card": "rgb(13, 17, 24)",
+        "title": "rgb(244, 247, 251)",
+        "figure": "rgb(45, 212, 163)",
+        "color_scheme": "dark"
+      }
+    ]
+  },
+  "final_verification": {
+    "observed_at": "2026-12-14T02:17:49.836Z",
+    "ready": {
+      "ok": true
+    },
+    "scanner": {
+      "state": "running",
+      "last_background_succeeded_at": "2026-12-14T02:11:12.658072+00:00",
+      "consecutive_failures": 0
+    },
+    "ai": {
+      "state": "healthy",
+      "last_success_at": "2026-12-14T01:10:42.564941+00:00",
+      "host": {
+        "state": "recent_contact",
+        "last_contact_at": "2026-12-14T02:16:02.025094+00:00",
+        "overdue_after_seconds": 2700,
+        "expected_interval_seconds": 900,
+        "monitored_by": "hosted scanner; independent of Windows",
+        "interpretation": "Recent authenticated contact is observed, not continuous host uptime. Missing contact can mean sleep, connectivity or task failure."
+      }
+    },
+    "compatibility": {
+      "id": "eaf7d1e939784af8ac1a55e67fb5882d",
+      "briefing_available": true,
+      "legacy_projection": true,
+      "technical_preserved": true,
+      "summary_bytes": 2519,
+      "full_bytes": 21064,
+      "summary_deep_link_visible": true
+    }
+  },
+  "phone_confirmations": {
+    "installed_app_opportunity_detail_readable": true,
+    "december_13_morning_notification_received": true
+  },
+  "reliability": {
+    "daily": {
+      "state": "verified_provider_dispatch",
+      "report_day": "2026-12-13",
+      "due_at": "2026-12-13T08:00:00-05:00",
+      "accepted_at": "2026-12-13T08:02:21.974333-05:00",
+      "phone_display_verified": false,
+      "basis": "Persisted daily:<Eastern date> push notice; operator preview notices are excluded"
+    },
+    "soak": {
+      "state": "attention_required",
+      "baseline_at": "2026-12-12T00:30:00-05:00",
+      "required_observed_hours": 24,
+      "first_observed_cycle_at": "2026-12-12T00:30:26.247492-05:00",
+      "last_observed_cycle_at": "2026-12-13T00:51:05.966448-05:00",
+      "observed_hours": 24.344,
+      "background_cycles": 147,
+      "failed_or_skipped_cycles": 17,
+      "max_start_gap_seconds": 620.790717,
+      "successful_scheduled_ai_slots": 2,
+      "history_limit": 500,
+      "interpretation": "Background execution plus four distinct scheduled AI slots; manual scans/reviews do not substitute. This does not prove continuous phone display or uninterrupted host uptime."
+    },
+    "latest_run": {
+      "id": "1f91cef007e84a8db9916d4e946b646a",
+      "model": "gpt-6.1-terra",
+      "status": "completed",
+      "started_at": "2026-12-13T20:09:05.290196-05:00",
+      "heartbeat_at": "2026-12-13T20:10:42.564941-05:00",
+      "finished_at": "2026-12-13T20:10:42.564941-05:00",
+      "error": ""
+    }
+  }
+}

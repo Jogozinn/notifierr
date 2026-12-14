@@ -217,28 +217,9 @@ export default function ItemTable({
   }
 }
 
-function landedCostText(item) {
-  const total = Number(item.total_cost ?? 0);
-  if (Number.isFinite(total) && total > 0) return currency(total);
-  return `${currency(item.price)} + ${currency(item.shipping)}`;
-}
 
-function compactPartsText(item) {
-  if (item.estimated_parts_cost_available === false) return "Unknown";
-  return currency(item.estimated_parts_cost);
-}
 
-function compactResaleText(item) {
-  return Number(item.resale_mid || item.resale_value || 0) > 0
-    ? currency(item.resale_mid || item.resale_value)
-    : "Unknown";
-}
 
-function compactProfitText(item) {
-  if (item.estimated_profit_available === false) return "Unavailable";
-  const value = currency(item.profit_mid || item.estimated_profit);
-  return item.parts_pricing_label === "Parts estimate not verified" ? `~${value}` : value;
-}
 
 function tierTone(tier) {
   return { GEM: "success", PROFITABLE: "info", REVIEW: "warning" }[tier] || "neutral";
@@ -275,11 +256,6 @@ function DescriptionDetail({ text }) {
   );
 }
 
-function PricingBadge({ item }) {
-  const label = pricingLabel(item);
-  const verified = label === "Verified parts";
-  return <Badge tone={verified ? "good" : "warn"}>{label}</Badge>;
-}
 
 function StorageBadges({ item }) {
   const badges = [];
@@ -826,12 +802,6 @@ function hasProfitRange(item) {
   return low !== high && [low, mid, high].some((value) => value !== 0);
 }
 
-function floorProfitText(item) {
-  if (item.estimated_profit_available === false) {
-    return "Unavailable";
-  }
-  return currency(item.profit_low || 0);
-}
 
 function suggestedPartKey(item) {
   const flags = item.positive_flags || [];
