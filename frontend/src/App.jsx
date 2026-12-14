@@ -1025,7 +1025,7 @@ export default function App() {
       <IntelligencePanel />
 
       {previewMode ? <section className="content-header compact-header actionable-heading">
-        <div><h2>Actionable opportunities</h2><p>{items.length ? `${items.length} recent opportunities` : "Your first actionable phones will appear here"}</p></div>
+        <div><h2>Actionable opportunities</h2><p>{items.length ? `${items.length} recent ${items.length === 1 ? "opportunity" : "opportunities"}` : "Your first actionable phones will appear here"}</p></div>
         <button type="button" onClick={() => { setPreviewMode(false); setActiveTab("actionable"); }}>Browse all</button>
       </section> : null}
 

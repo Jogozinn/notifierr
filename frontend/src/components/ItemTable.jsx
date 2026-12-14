@@ -174,7 +174,7 @@ export default function ItemTable({
                 </a>
               ) : null}
               {readOnly ? <a className="action-link" href={itemDeepLink(item.item_id)}>Check current listing</a> : <>
-              <button type="button" className="action-watch" onClick={() => onWatch(item)}>Watch</button>
+              <button type="button" className="action-watch" disabled={item.user_status === "watched"} onClick={() => onWatch(item)}>{item.user_status === "watched" ? "Watching" : "Watch"}</button>
               <button type="button" className="action-review" onClick={() => onReview(item)}>Reviewed</button>
               <button type="button" className="action-details" onClick={() => toggleExpanded(item)} aria-expanded={expanded}>
                 {expanded ? "Hide details" : "Details"}
