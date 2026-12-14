@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { itemDeepLink } from "../notificationRoute.js";
+import ListingMetrics from "./ListingMetrics.jsx";
+import { scoringExplanation } from "../listingFinancials.js";
 
 const STATUS_TEXT = {
   candidate: "High-quality",
@@ -32,6 +34,13 @@ export default function ItemTable({
   const [expandedIds, setExpandedIds] = useState(() => new Set());
   const [detailLoadingIds, setDetailLoadingIds] = useState(() => new Set());
   const [detailErrorIds, setDetailErrorIds] = useState(() => new Set());
+  const detailRequests = useRef(new Set());
+
+  useEffect(() => {
+    for (const item of items) {
+      if (expandedIds.has(item.item_id) && !item._detailsLoaded && !detailErrorIds.has(item.item_id)) void loadDetails(item);
+    }
+  }, [items, expandedIds, detailErrorIds, onLoadDetails]);
 
   if (loading) {
     return <div className="empty-state"><span className="empty-state-kicker">Loading</span><strong>Refreshing deal intelligence…</strong></div>;
@@ -77,40 +86,20 @@ export default function ItemTable({
                 <Badge tone="neutral">Report snapshot</Badge>
               </div> : <div className="badge-row badge-row-primary">
                 {item.alert_tier ? <Badge tone={tierTone(item.alert_tier)}>{item.alert_tier}</Badge> : null}
-                <Badge tone={displayStatusTone(item)}>{displayStatusText(item)}</Badge>
+                {!item.alert_tier ? <Badge tone={displayStatusTone(item)}>{displayStatusText(item)}</Badge> : null}
                 <AvailabilityBadges item={item} />
                 <Badge tone={item.stale ? "neutral" : "info"}>{item.item_age_label || "Age unknown"}</Badge>
-                <PricingBadge item={item} />
-                {item.manual_review_needed ? <Badge tone="warning">Manual review</Badge> : null}
                 {item.item_type === "component" ? <Badge tone="danger">Component</Badge> : null}
                 {item.feedback_label ? <Badge tone={item.feedback_label === "GOOD" ? "success" : item.feedback_label === "BAD" ? "danger" : "warning"}>{item.feedback_label}</Badge> : null}
               </div>}
 
-              {readOnly ? <>
-                <div className="metric-grid">
-                  <Metric label="Expected profit" value={compactProfitText(item)} tone="caution" />
-                  <Metric label="Conservative" value={item.profit_low == null ? "Unknown" : floorProfitText(item)} />
-                  <Metric label="Modeled upside" value={item.profit_high == null ? "Unknown" : currency(item.profit_high)} />
-                </div>
-                <p className="intelligence-repair-note">{item.parts_pricing_status === "verified" ? "Parts priced; repair scope still needs checking." : "Repair cost or scope needs verification."}</p>
-                <details><summary>Costs and repair details</summary><div className="metric-grid">
-                  <Metric label="Landed cost" value={item.total_cost == null ? "Unknown" : landedCostText(item)} />
-                  <Metric label="Repair estimate" value={compactPartsText(item)} />
-                  <Metric label="Resale estimate" value={compactResaleText(item)} />
-                </div><p>{item.manual_review_reason}</p></details>
-              </> : <div className="metric-grid">
-                <Metric label="Landed cost" value={landedCostText(item)} />
-                <Metric label="Repair" value={compactPartsText(item)} />
-                <Metric label="Resale" value={compactResaleText(item)} />
-                <Metric label="Expected profit" value={compactProfitText(item)} important={item.estimated_profit_available} />
-                <Metric label="Floor" value={floorProfitText(item)} />
-                {item.actual_net_profit !== null && item.actual_net_profit !== undefined ? <Metric label="Actual net" value={currency(item.actual_net_profit)} important /> : null}
-              </div>}
+              <ListingMetrics item={item} readOnly={readOnly} />
+              {item.actual_net_profit !== null && item.actual_net_profit !== undefined ? <p className="actual-profit">Recorded actual net: {currency(item.actual_net_profit)}</p> : null}
 
               {!readOnly && reviewReason ? (
                 <div className="deal-review-reason">
-                  <span>Decision note</span>
-                  <strong>{reviewReason}</strong>
+                  <span>Scoring note</span>
+                  <strong>{scoringExplanation(reviewReason)}</strong>
                 </div>
               ) : null}
 
@@ -208,6 +197,13 @@ export default function ItemTable({
       return next;
     });
     if (isExpanded || item._detailsLoaded || !onLoadDetails) return;
+    await loadDetails(item);
+  }
+
+  async function loadDetails(item) {
+    const itemId = item.item_id;
+    if (!onLoadDetails || item._detailsLoaded || detailRequests.current.has(itemId)) return;
+    detailRequests.current.add(itemId);
     setDetailErrorIds((current) => { const next = new Set(current); next.delete(itemId); return next; });
     setDetailLoadingIds((current) => new Set(current).add(itemId));
     try {
@@ -215,6 +211,7 @@ export default function ItemTable({
     } catch {
       setDetailErrorIds((current) => new Set(current).add(itemId));
     } finally {
+      detailRequests.current.delete(itemId);
       setDetailLoadingIds((current) => { const next = new Set(current); next.delete(itemId); return next; });
     }
   }

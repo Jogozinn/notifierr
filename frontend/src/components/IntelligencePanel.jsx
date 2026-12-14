@@ -27,33 +27,34 @@ export default function IntelligencePanel() {
   }, []);
   useEffect(() => {
     let cancelled = false;
+    let refreshing = false;
     async function refresh() {
-      if (document.hidden || !navigator.onLine) return;
+      if (refreshing || document.hidden || !navigator.onLine) return;
+      refreshing = true;
       try {
-        const health = await getIntelligenceStatus();
-        if (cancelled) return;
-        setStatus(health);
+        const requests = [getIntelligenceStatus({compact: !open || route.view !== "Technical"}).then(health => { if (!cancelled) setStatus(health); })];
         if (open) {
-          const [reportData, findingData, historyData] = await Promise.all([getIntelligenceReports(), getIntelligenceFindings(), getIntelligenceDevelopments()]);
-          if (cancelled) return;
-          const journal = findingData.findings || [];
-          if (route.discovery && !journal.some(f => f.id === route.discovery)) {
-            journal.unshift(await getIntelligenceFinding(route.discovery));
-            if (cancelled) return;
+          if (route.view !== "Discoveries") {
+            requests.push(getIntelligenceReports().then(data => { if (!cancelled) setReports(data.reports || []); }));
           }
-          setReports(reportData.reports || []);
-          setFindings(journal);
-          setDevelopments(historyData.developments || []);
+          if (route.view === "Discoveries") requests.push(getIntelligenceFindings().then(async data => {
+            const journal = data.findings || [];
+            if (route.discovery && !journal.some(f => f.id === route.discovery)) journal.unshift(await getIntelligenceFinding(route.discovery));
+            if (!cancelled) setFindings(journal);
+          }));
+          if (route.view === "History") requests.push(getIntelligenceDevelopments().then(data => { if (!cancelled) setDevelopments(data.developments || []); }));
         }
-        setError("");
+        await Promise.all(requests);
+        if (!cancelled) setError("");
       } catch (reason) { if (!cancelled) setError(reason.message); }
+      finally { refreshing = false; }
     }
     refresh();
     const timer = window.setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
     return () => { cancelled = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); window.removeEventListener("online", refresh); };
-  }, [open, route.discovery]);
+  }, [open, route.discovery, route.view]);
   const reportId = route.report || reports[0]?.id;
   const reportVersion = reports.find(r => r.id === reportId)?.updated_at;
   useEffect(() => {
@@ -61,12 +62,15 @@ export default function IntelligencePanel() {
   }, [open, route.view, route.report, route.discovery, selected?.id]);
   useEffect(() => {
     let cancelled = false;
-    setSelected(null); setReportError("");
-    if (open && reportId) getIntelligenceReport(reportId).then(data => {
-      if (!cancelled) setSelected(data);
+    setReportError("");
+    const presentation = route.view;
+    if (!open || !reportId || !["Summary", "Technical"].includes(presentation)) return;
+    setSelected(current => current?.id === reportId && current?._presentation === presentation ? current : null);
+    getIntelligenceReport(reportId, {summary: presentation === "Summary"}).then(data => {
+      if (!cancelled) setSelected({...data, _presentation: presentation});
     }).catch(reason => { if (!cancelled) setReportError(reason.message); });
     return () => { cancelled = true; };
-  }, [open, reportId, reportVersion]);
+  }, [open, reportId, reportVersion, route.view]);
 
   function navigate(next) {
     window.history.pushState({}, "", intelligenceLink(next));
@@ -82,7 +86,7 @@ export default function IntelligencePanel() {
   }
   const report = selected?.content;
   return <details ref={panelRef} className="panel intelligence-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Intelligence <span className="intelligence-health">· {status?.state || "Checking"}</span></summary>
+    <summary>Daily intelligence <span className="intelligence-health">· {status?.state || "Checking"}</span></summary>
     {open ? <div className="panel-body">
       <div className="intelligence-tabs" role="tablist" aria-label="Intelligence views">
         {INTELLIGENCE_VIEWS.map((view, index) => <button key={view} ref={el => { tabRefs.current[index] = el; }} id={`intelligence-tab-${view}`} role="tab" aria-selected={route.view === view} aria-controls="intelligence-view" tabIndex={route.view === view ? 0 : -1} onKeyDown={event => tabKey(event, index)} onClick={() => navigate({ report: route.report, view })}>{view}</button>)}

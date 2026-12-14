@@ -1,4 +1,10 @@
 :root {
+  color-scheme: dark;
+  --panel: var(--surface-1);
+  --muted: var(--text-muted);
+  --financial-positive: var(--green);
+  --financial-negative: var(--red);
+  --financial-surface: var(--green-bg);
   --bg-base: #07070a;
   --bg-radial-1: rgba(255, 255, 255, 0.035);
   --bg-radial-2: rgba(245, 158, 11, 0.025);
@@ -3157,21 +3163,21 @@ textarea:focus {
 .opportunity-detail-shell { max-width: 920px; padding-top: max(18px, env(safe-area-inset-top)); }
 .opportunity-detail-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
 .detail-back-button { min-height: 44px; }
-.opportunity-detail-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: clamp(16px, 4vw, 30px); border: 1px solid rgba(148, 163, 184, .28); border-radius: 20px; background: var(--panel, #fff); overflow: hidden; }
-.opportunity-detail-image { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; background: #f8fafc; }
-.detail-model { margin: 0 0 4px; color: var(--muted, #718096); }
+.opportunity-detail-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: clamp(16px, 4vw, 30px); border: 1px solid var(--border-strong); border-radius: 20px; background: var(--surface-1); overflow: hidden; }
+.opportunity-detail-image { width: 100%; max-height: 160px; object-fit: contain; border-radius: 12px; background: var(--surface-0); }
+.detail-model { margin: 0 0 4px; color: var(--text-muted); }
 .opportunity-detail-copy h1 { margin: 0; overflow-wrap: anywhere; }
-.detail-status-line { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted, #718096); }
+.detail-status-line { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--text-muted); }
 .opportunity-detail-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.opportunity-detail-metric { min-width: 0; padding: 14px; border-radius: 12px; background: #f8fafc; }
-.opportunity-detail-metric span { display: block; font-size: .8rem; color: var(--muted, #64748b); }
+.opportunity-detail-metric { min-width: 0; padding: 14px; border-radius: 12px; background: var(--surface-2); }
+.opportunity-detail-metric span { display: block; font-size: .8rem; color: var(--text-muted); }
 .opportunity-detail-metric strong { display: block; margin-top: 5px; font-size: clamp(1.1rem, 5vw, 1.55rem); overflow-wrap: anywhere; }
-.metric-important { background: #ecfdf5; }
+.metric-important { background: var(--financial-surface); }
 .opportunity-detail-risks li { margin: 6px 0; overflow-wrap: anywhere; }
 .opportunity-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .opportunity-detail-actions p { max-width: 100%; overflow-wrap: anywhere; }
 .action-link { display: inline-flex; align-items: center; text-decoration: none; }
-.opportunity-detail-state { margin-top: 20px; padding: 22px; border-radius: 16px; background: var(--panel, #fff); }
+.opportunity-detail-state { margin-top: 20px; padding: 22px; border-radius: 16px; background: var(--surface-1); }
 .opportunity-detail-state p { overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
@@ -3910,4 +3916,96 @@ body,
   .stat-primary strong { font-size: clamp(1.2rem, 7vw, 1.8rem); }
   .app-shell { width: 100%; max-width: 100%; overflow-x: clip; }
   .opportunity-detail-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Shared financial hierarchy for cards, reports and direct notification links. */
+.listing-financials { min-width: 0; margin-top: 10px; }
+.listing-financials dl { margin: 0; }
+.listing-profit-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; }
+.listing-profit-grid > div { min-width: 0; padding: 9px 11px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-2); }
+.listing-profit-grid > .financial-positive { background: var(--financial-surface); }
+.listing-financials dt { color: var(--text-soft); font-size: .72rem; line-height: 1.35; }
+.listing-financials dd { margin: 3px 0 0; color: var(--text-main); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.listing-profit-grid dd { font-size: 1.2rem; }
+.financial-positive dd { color: var(--financial-positive); }
+.financial-negative dd { color: var(--financial-negative); }
+.listing-cost-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding: 8px 2px; }
+.listing-cost-grid > div { min-width: 0; }
+.listing-cost-grid dt { font-size: .69rem; color: var(--text-muted); }
+.listing-cost-grid dd { font-size: .9rem; }
+.listing-estimate-note { color: var(--text-soft); font-size: .72rem; line-height: 1.4; margin: 0 0 5px; }
+.listing-assumptions { color: var(--text-muted); font-size: .74rem; line-height: 1.5; }
+.listing-assumptions > summary { cursor: pointer; padding: 3px 0; color: var(--text-soft); }
+.listing-assumptions p { margin-top: 5px; }
+.actual-profit { color: var(--financial-positive); font-size: .8rem; }
+.opportunity-detail-card { grid-template-columns: 140px minmax(0, 1fr); align-items: start; }
+.opportunity-detail-image { width: 140px; height: 160px; grid-column: 1; grid-row: 1; }
+.opportunity-detail-copy { grid-column: 2; align-self: center; min-width: 0; }
+.opportunity-detail-card:not(:has(.opportunity-detail-image)) .opportunity-detail-copy { grid-column: 1 / -1; }
+.opportunity-detail-copy h1 { color: var(--text-main); font-size: clamp(1.15rem, 2.4vw, 1.65rem); line-height: 1.3; }
+.opportunity-detail-card > .listing-financials,
+.opportunity-detail-risks, .opportunity-detail-actions { grid-column: 1 / -1; }
+.opportunity-detail-risks h2 { font-size: 1rem; }
+.opportunity-detail-risks { color: var(--text-soft); line-height: 1.5; }
+.opportunity-detail-actions p { color: var(--text-muted); font-size: .75rem; }
+.opportunity-detail-card .listing-profit-grid dd { font-size: 1.45rem; }
+.opportunity-detail-card .listing-assumptions > summary { padding: 7px 0; }
+.intelligence-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.deal-review-reason strong { font-weight: 500; }
+@media (min-width: 1100px) {
+  .deal-list:not(.intelligence-listings) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+  .deal-list:not(.intelligence-listings) .deal-card { grid-template-columns: 64px minmax(0, 1fr); }
+  .deal-list:not(.intelligence-listings) .deal-media img,
+  .deal-list:not(.intelligence-listings) .image-placeholder { width: 64px; height: 64px; }
+  .deal-list:not(.intelligence-listings) .deal-actions { display: flex; grid-column: 2; flex-direction: row; justify-content: flex-start; flex-wrap: wrap; }
+  .deal-list .deal-card-expanded { grid-column: 1 / -1; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .workspace-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .workspace-topbar .topbar-actions { display: contents; }
+  .workspace-topbar .session-chip { grid-column: 2; grid-row: 1; }
+  .workspace-topbar .topbar-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .content-header.actionable-heading { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
+}
+@media (max-width: 760px) {
+  .workspace-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0 10px; margin: 0; }
+  .workspace-topbar .brand-lockup { min-width: 0; gap: 8px; }
+  .workspace-topbar .brand-mark { width: 30px; height: 34px; border-radius: 8px; }
+  .workspace-topbar h1 { font-size: 1.1rem; }
+  .workspace-topbar .brand-lockup p { display: none; }
+  .workspace-topbar .topbar-actions { display: contents; }
+  .workspace-topbar .session-chip { grid-column: 2; grid-row: 1; min-width: 0; max-width: 110px; padding: 5px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; }
+  .workspace-topbar .topbar-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-column: 1 / -1; grid-row: 2; width: 100%; gap: 4px; padding: 3px; }
+  .workspace-topbar .nav-button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 7px 4px; font-size: .74rem; }
+  .stat-primary { padding: 9px 5px; }
+  .stat-primary strong { font-size: 1.35rem; }
+  .counts-freshness { margin: 6px 0; font-size: .69rem; }
+  .secondary-dashboard-details > summary { padding: 5px 0; }
+  .secondary-dashboard-details { margin-top: 4px; }
+  .content-header.actionable-heading { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; text-align: left; }
+  .actionable-heading h2 { font-size: 1.05rem; }
+  .actionable-heading p { font-size: .72rem; }
+  .actionable-heading button { flex: 0 0 auto; min-height: 40px; }
+  .intelligence-panel { margin-top: 8px; }
+  .intelligence-panel > summary { min-height: 42px; padding: 9px 12px; font-size: .85rem; }
+  .deal-list .deal-card { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 10px; }
+  .deal-list .deal-media img, .deal-list .image-placeholder { width: 44px; height: 52px; }
+  .deal-list .media-model { max-width: 42px; font-size: .52rem; }
+  .deal-list .deal-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px; grid-column: 1 / -1; }
+  .deal-list .deal-actions > button, .deal-list .deal-actions > a { flex: 1 1 20%; min-width: 0; min-height: 42px; padding: 6px 4px; font-size: .75rem; }
+  .listing-financials { margin-top: 8px; }
+  .listing-profit-grid { gap: 6px; }
+  .listing-profit-grid > div { padding: 7px; }
+  .listing-profit-grid dt { font-size: .67rem; }
+  .listing-profit-grid dd { font-size: 1.08rem; }
+  .listing-cost-grid { gap: 6px; }
+  .listing-cost-grid dt { font-size: .7rem; }
+  .listing-cost-grid dd { font-size: .82rem; }
+  .deal-title-row h3 { -webkit-line-clamp: 3; line-height: 1.3; }
+  .badge-row-primary { max-height: none; }
+  .opportunity-detail-card { grid-template-columns: 76px minmax(0, 1fr); padding: 13px; gap: 12px; }
+  .opportunity-detail-image { width: 76px; height: 100px; max-height: 100px; }
+  .opportunity-detail-copy h1 { font-size: 1rem; }
+  .opportunity-detail-card .listing-profit-grid dd { font-size: 1.2rem; }
+  .opportunity-detail-actions .action-link { width: 100%; }
 }

@@ -1,3 +1,6 @@
+import ListingMetrics from "./ListingMetrics.jsx";
+import { scoringExplanation } from "../listingFinancials.js";
+
 export default function OpportunityDetail({ item, state, error, onBack, onRetry }) {
   if (state === "loading") {
     return (
@@ -38,10 +41,6 @@ export default function OpportunityDetail({ item, state, error, onBack, onRetry 
     );
   }
 
-  const price = number(item.price);
-  const totalCost = number(item.total_cost, price);
-  const projectedProfit = number(item.estimated_profit_available ? item.estimated_profit : null,
-    number(item.profit_mid, number(item.profit_high)));
   const risks = uniqueStrings([
     ...(item.risk_flags || []),
     ...(item.hard_reject_flags || []),
@@ -68,17 +67,12 @@ export default function OpportunityDetail({ item, state, error, onBack, onRetry 
           </p>
         </div>
 
-        <section className="opportunity-detail-metrics" aria-label="Purchase and profit estimate">
-          <Metric label="eBay asking price" value={currency(price)} />
-          <Metric label="Total purchase cost" value={currency(totalCost)} />
-          <Metric label="Projected profit" value={currency(projectedProfit)} important />
-          <Metric label="Expected resale" value={currency(number(item.resale_mid, number(item.resale_value)))} />
-        </section>
+        <ListingMetrics item={item} />
 
         <section className="opportunity-detail-risks" aria-label="Listing risks and review notes">
           <h2>Risks and review notes</h2>
           {risks.length ? (
-            <ul>{risks.map((risk) => <li key={risk}>{humanize(risk)}</li>)}</ul>
+            <ul>{risks.map((risk) => <li key={risk}>{scoringExplanation(humanize(risk))}</li>)}</ul>
           ) : <p>No risk flags are recorded for this listing.</p>}
           {item.user_status ? <p>Notifierr status: <strong>{humanize(item.user_status)}</strong></p> : null}
         </section>
@@ -94,26 +88,6 @@ export default function OpportunityDetail({ item, state, error, onBack, onRetry 
       </article>
     </main>
   );
-}
-
-function Metric({ label, value, important = false }) {
-  return (
-    <div className={important ? "opportunity-detail-metric metric-important" : "opportunity-detail-metric"}>
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
-function number(value, fallback = null) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && value !== null && value !== undefined ? parsed : fallback;
-}
-
-function currency(value) {
-  return value === null || value === undefined
-    ? "Not available"
-    : new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 }
 
 function uniqueStrings(values) {

@@ -14,6 +14,7 @@ export default function StatsBar({
   countsLoading = false,
   activeStatus,
   onChange,
+  onStatisticsToggle,
 }) {
   const state = pollingStatus?.state || "unknown";
   return (
@@ -36,7 +37,7 @@ export default function StatsBar({
         {countsComputedAt ? ` · last updated ${formatAge(countsComputedAt)}` : countsLoading ? "…" : " not available yet"}
       </p>
 
-      <details className="secondary-dashboard-details">
+      <details className="secondary-dashboard-details" onToggle={event => onStatisticsToggle?.(event.currentTarget.open)}>
         <summary>More statistics and scanner activity</summary>
         <div className="secondary-stat-grid">
           <SecondaryStat label="All in dashboard window" value={counts.all} />

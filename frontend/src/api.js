@@ -303,9 +303,9 @@ export function getStats() {
   return request("/stats");
 }
 
-export function getIntelligenceStatus() { return request("/intelligence/status"); }
+export function getIntelligenceStatus({ compact = false } = {}) { return request("/intelligence/status" + (compact ? "?compact=true" : "")); }
 export function getIntelligenceReports() { return request("/intelligence/reports"); }
-export function getIntelligenceReport(id) { return request(`/intelligence/reports/${encodeURIComponent(id)}`); }
+export function getIntelligenceReport(id, { summary = false } = {}) { return request('/intelligence/reports/' + encodeURIComponent(id) + (summary ? '?presentation=summary' : '')); }
 export function getIntelligenceFindings() { return request("/intelligence/findings?limit=200"); }
 export function getIntelligenceFinding(id) { return request(`/intelligence/findings/${encodeURIComponent(id)}`); }
 export function getIntelligenceFindingHistory(id) { return request(`/intelligence/findings/${encodeURIComponent(id)}/history`); }
@@ -332,8 +332,8 @@ export function getItems({ status = "all", userStatus = "", includeIgnored = fal
   return request(`/items?${params.toString()}`);
 }
 
-export function getDashboardItems({ queue, sort, search, includeIgnored, includeStale, limit, offset }) {
-  return request(dashboardItemsPath({ queue, sort, search, includeIgnored, includeStale, limit, offset }));
+export function getDashboardItems({ queue, sort, search, includeIgnored, includeStale, limit, offset, signal }) {
+  return request(dashboardItemsPath({ queue, sort, search, includeIgnored, includeStale, limit, offset }) + '&compact=true', { signal });
 }
 
 export function getDashboardCounts({ includeSecondary = false } = {}) {
@@ -341,9 +341,9 @@ export function getDashboardCounts({ includeSecondary = false } = {}) {
   return request(`/items/dashboard/counts?${params.toString()}`);
 }
 
-export function getDashboardPreview({ limit = 12 } = {}) {
+export function getDashboardPreview({ limit = 12, signal } = {}) {
   const params = new URLSearchParams({ limit: String(limit) });
-  return request(`/items/dashboard/preview?${params.toString()}`);
+  return request('/items/dashboard/overview?' + params.toString(), { signal });
 }
 
 export function getDashboardChanges(after = "") {

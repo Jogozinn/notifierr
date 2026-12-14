@@ -51,6 +51,8 @@ import PushSettings from "./components/PushSettings.jsx";
 import { shouldRefreshDashboard } from "./autoscanStatus.js";
 import { notificationStatus } from "./notificationStatus.js";
 import { dashboardPathWithoutDeepLink, itemIdFromSearch } from "./notificationRoute.js";
+import { intelligenceLink } from "./intelligencePresentation.js";
+import { mergeDashboardItems, applyItemDetails } from "./dashboardState.js";
 
 const TABS = {
   actionable: "Actionable opportunities",
@@ -150,6 +152,9 @@ export default function App() {
   const dashboardCountsPromiseRef = useRef(null);
   const secondaryLoadedForRef = useRef(null);
   const dashboardWatermarkRef = useRef("");
+  const dashboardAbortRef = useRef(null);
+  const statisticsOpenRef = useRef(false);
+  const statisticsPromiseRef = useRef(null);
 
   useEffect(() => {
     const updateRoute = () => setDeepLinkedItemId(itemIdFromSearch(window.location.search));
@@ -184,6 +189,9 @@ export default function App() {
 
   const loadDashboardPage = useCallback(async (options = {}) => {
     const { background = false } = options;
+    dashboardAbortRef.current?.abort();
+    const controller = new AbortController();
+    dashboardAbortRef.current = controller;
     const requestId = dashboardRequestRef.current + 1;
     dashboardRequestRef.current = requestId;
     setError("");
@@ -194,7 +202,7 @@ export default function App() {
     }
     try {
       const nextPage = previewMode
-        ? await getDashboardPreview({ limit: DASHBOARD_PREVIEW_SIZE })
+        ? await getDashboardPreview({ limit: DASHBOARD_PREVIEW_SIZE, signal: controller.signal })
         : await getDashboardItems({
           queue: activeTab,
           sort: sortBy,
@@ -203,11 +211,19 @@ export default function App() {
           limit: DASHBOARD_PAGE_SIZE,
           includeIgnored: includeIgnored || activeTab === "ignored",
           includeStale,
+          signal: controller.signal,
         });
       if (dashboardRequestRef.current !== requestId) {
         return;
       }
-      setItems(nextPage.items);
+      setItems(current => mergeDashboardItems(current, nextPage.items));
+      if (nextPage.counts) {
+        setDashboardCounts(nextPage.counts);
+        setCountsComputedAt(nextPage.computed_at || "");
+        setCountsError("");
+        const ownerId = authUser?.id ? String(authUser.id) : (!authRequired ? "local" : "");
+        if (ownerId) window.localStorage.setItem("notifierr_dashboard_counts_" + ownerId, JSON.stringify({counts: nextPage.counts, computed_at: nextPage.computed_at}));
+      }
       setDashboardTotal(nextPage.total ?? nextPage.items.length);
       setPageHasMore(Boolean(nextPage.has_more) || Number(nextPage.total || 0) > DASHBOARD_PAGE_SIZE);
       if (nextPage.watermark) dashboardWatermarkRef.current = nextPage.watermark;
@@ -216,6 +232,7 @@ export default function App() {
       }
       return nextPage;
     } catch (err) {
+      if (err.name === "AbortError") return;
       if (dashboardRequestRef.current !== requestId) {
         return;
       }
@@ -233,7 +250,7 @@ export default function App() {
         }
       }
     }
-  }, [activeTab, debouncedSearch, handleAuthRequired, includeIgnored, includeStale, pageOffset, previewMode, sortBy]);
+  }, [activeTab, authRequired, authUser, debouncedSearch, handleAuthRequired, includeIgnored, includeStale, pageOffset, previewMode, sortBy]);
 
   const dashboardCacheIdentity = authUser?.id ? String(authUser.id) : (!authRequired ? "local" : "");
 
@@ -282,15 +299,15 @@ export default function App() {
 
   const loadDashboard = useCallback(async (options = {}) => {
     const pagePromise = loadDashboardPage(options);
-    void loadDashboardCounts({ force: true });
+    if (!previewMode) void loadDashboardCounts({ force: true });
     const page = await pagePromise;
-    if (page) {
+    if (page && statisticsOpenRef.current) {
       void getStats().then(setStats).catch((err) => {
         if (err.status === 401) handleAuthRequired();
       });
     }
     return page;
-  }, [handleAuthRequired, loadDashboardCounts, loadDashboardPage]);
+  }, [handleAuthRequired, loadDashboardCounts, loadDashboardPage, previewMode]);
 
   const loadSettingsPanel = useCallback(async () => {
     setError("");
@@ -375,20 +392,9 @@ export default function App() {
 
   useEffect(() => {
     if (authLoading || (authRequired && !authUser) || deepLinkedItemId) return undefined;
-    const primaryCountsPromise = loadDashboardCounts({ force: true, deferSecondary: true });
-    let cancelled = false;
-    const secondaryTimer = window.setTimeout(async () => {
-      if (cancelled) return;
-      const primaryResult = await primaryCountsPromise;
-      if (!cancelled && primaryResult?.counts) {
-        setDashboardCounts((current) => ({ ...current, ...primaryResult.counts }));
-      }
-      void getStats().then((result) => { if (!cancelled) setStats(result); }).catch((err) => {
-        if (!cancelled && err.status === 401) handleAuthRequired();
-      });
-    }, 1200);
-    return () => { cancelled = true; window.clearTimeout(secondaryTimer); };
-  }, [authLoading, authRequired, authUser, deepLinkedItemId, handleAuthRequired, loadDashboardCounts]);
+    if (!previewMode) void loadDashboardCounts();
+    return undefined;
+  }, [authLoading, authRequired, authUser, deepLinkedItemId, loadDashboardCounts, previewMode]);
 
   useEffect(() => {
     if (!dashboardCacheIdentity) return;
@@ -424,14 +430,16 @@ export default function App() {
   }, [deepLinkedItemId, authLoading, authRequired, authUser, handleAuthRequired]);
 
   useEffect(() => {
-    if (authLoading || (authRequired && !authUser)) {
+    if (authLoading || (authRequired && !authUser) || deepLinkedItemId) {
       return undefined;
     }
     let cancelled = false;
+    let refreshing = false;
     async function refreshPollingStatus() {
-      if (document.hidden || navigator.onLine === false) {
+      if (refreshing || document.hidden || navigator.onLine === false) {
         return;
       }
+      refreshing = true;
       try {
         const next = await getPollingStatus();
         if (cancelled) return;
@@ -453,15 +461,21 @@ export default function App() {
         lastBackgroundCycleRef.current = completedCycle || lastBackgroundCycleRef.current;
       } catch (err) {
         if (!cancelled && err.status === 401) handleAuthRequired();
+      } finally {
+        refreshing = false;
       }
     }
     refreshPollingStatus();
     const timer = window.setInterval(refreshPollingStatus, 45000);
+    document.addEventListener("visibilitychange", refreshPollingStatus);
+    window.addEventListener("online", refreshPollingStatus);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshPollingStatus);
+      window.removeEventListener("online", refreshPollingStatus);
     };
-  }, [authLoading, authRequired, authUser, handleAuthRequired, loadDashboard]);
+  }, [authLoading, authRequired, authUser, deepLinkedItemId, handleAuthRequired, loadDashboard]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -749,7 +763,7 @@ export default function App() {
     try {
       const result = await getItemDetail(item.item_id);
       const detailed = { ...(result.item || item), _detailsLoaded: true };
-      setItems((current) => current.map((entry) => entry.item_id === item.item_id ? detailed : entry));
+      setItems(current => applyItemDetails(current, item.item_id, detailed));
       return detailed;
     } catch (err) {
       if (err.status === 401) {
@@ -967,13 +981,18 @@ export default function App() {
           </div>
         </div>
         <div className="topbar-actions">
-          <div className="topbar-nav">
+          <nav className="topbar-nav" aria-label="Main navigation">
             <button type="button" className={!settingsOpen && !adminOpen ? "nav-button nav-button-active" : "nav-button"} onClick={openDashboardPanel}>Dashboard</button>
             <button type="button" className={settingsOpen ? "nav-button nav-button-active" : "nav-button"} onClick={openSettingsPanel}>Settings</button>
+            <button type="button" className="nav-button" onClick={() => {
+              openDashboardPanel();
+              window.history.pushState({}, "", intelligenceLink({ view: "Summary" }));
+              window.dispatchEvent(new PopStateEvent("popstate"));
+            }}>Briefing</button>
             {authUser?.role === "admin" ? (
               <button type="button" className={adminOpen ? "nav-button nav-button-active" : "nav-button"} onClick={openAdminPanel}>Admin</button>
             ) : null}
-          </div>
+          </nav>
           {authUser ? <div className="session-chip">{authUser.display_name || authUser.email}</div> : null}
         </div>
       </header>
@@ -988,6 +1007,14 @@ export default function App() {
         countsComputedAt={countsComputedAt}
         countsLoading={countsLoading}
         activeStatus={activeTab}
+        onStatisticsToggle={open => {
+          statisticsOpenRef.current = open;
+          if (!open || statisticsPromiseRef.current) return;
+          statisticsPromiseRef.current = getStats().then(setStats).catch(err => {
+            if (err.status === 401) handleAuthRequired();
+            else setError(err.message);
+          }).finally(() => { statisticsPromiseRef.current = null; });
+        }}
         onChange={(tab) => {
           setPreviewMode(false);
           setActiveTab(tab);
@@ -1044,7 +1071,7 @@ export default function App() {
 
       <ItemTable
         items={visibleItems}
-        loading={loading}
+        loading={loading && !visibleItems.length}
         isAdmin={authUser?.role === "admin"}
         onLoadDetails={handleLoadItemDetails}
         onWatch={(item) => runAction(() => watchItem(item.item_id), { updateItem: true, refreshDashboard: false })}
