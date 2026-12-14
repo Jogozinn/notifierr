@@ -292,7 +292,7 @@ def health(storage, user_id, now=None):
     now = now or utcnow()
     recent = rows(
         storage,
-        "SELECT * FROM intelligence_runs WHERE user_id=? ORDER BY started_at DESC LIMIT 20",
+        "SELECT id,model,status,started_at,heartbeat_at,finished_at,error FROM intelligence_runs WHERE user_id=? ORDER BY started_at DESC LIMIT 20",
         (user_id,),
     )
     last = next((r for r in recent if r["status"] in {"completed", "no_changes"}), None)

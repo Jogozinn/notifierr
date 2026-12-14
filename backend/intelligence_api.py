@@ -403,16 +403,23 @@ def revoke_credential(user=Depends(owner)):
 
 
 @router.get("/status")
-def status(user=Depends(researcher)):
+def status(compact: bool = False, user=Depends(researcher)):
     r = runtime()
-    notices = service.rows(
-        r.storage,
-        "SELECT id,event_key,channel,status,error,attempts,created_at,updated_at FROM intelligence_notices WHERE user_id=? ORDER BY created_at DESC LIMIT 50",
-        (user["id"],),
+    notices = (
+        []
+        if compact
+        else service.rows(
+            r.storage,
+            "SELECT id,event_key,channel,status,error,attempts,created_at,updated_at FROM intelligence_notices WHERE user_id=? ORDER BY created_at DESC LIMIT 50",
+            (user["id"],),
+        )
     )
     devices = r.storage.list_push_subscriptions(user["id"])
+    health = service.health(r.storage, user["id"])
+    if compact:
+        health.pop("recent_runs", None)
     return {
-        **service.health(r.storage, user["id"]),
+        **health,
         "notices": notices,
         "push_reenrollment_required": bool(
             any(d.get("invalidated_at") for d in devices)
@@ -552,7 +559,11 @@ def reports(user=Depends(researcher)):
 
 
 @router.get("/reports/{report_id}")
-def report_detail(report_id: str, user=Depends(researcher)):
+def report_detail(
+    report_id: str,
+    presentation: Literal["full", "summary"] = "full",
+    user=Depends(researcher),
+):
     found = service.rows(
         runtime().storage,
         "SELECT id,report_day,title,content_json,created_at,updated_at FROM intelligence_reports WHERE id=? AND user_id=?",
@@ -561,9 +572,44 @@ def report_detail(report_id: str, user=Depends(researcher)):
     if not found:
         raise HTTPException(404, "Report unavailable")
     report = found[0]
+    content = content_for_presentation(json.loads(report["content_json"]))
+    if presentation == "summary":
+        from .dashboard_views import card
+
+        content = {
+            "briefing": content["briefing"],
+            "operations": {
+                k: (content.get("operations") or {}).get(k)
+                for k in ("background_cycles", "new_listings", "alerts_sent")
+            },
+            "notification_status": {
+                "active_push_devices": (content.get("notification_status") or {}).get(
+                    "active_push_devices"
+                )
+            },
+            "opportunities": [
+                card(item) for item in content.get("opportunities", [])[:3]
+            ],
+            "daily_discoveries": [
+                {
+                    k: finding.get(k)
+                    for k in (
+                        "id",
+                        "finding_key",
+                        "human_title",
+                        "title",
+                        "practical_impact",
+                        "recommended_action",
+                        "brief",
+                    )
+                }
+                for finding in content.get("daily_discoveries", [])[:3]
+            ],
+            "incomplete": content.get("incomplete", False),
+        }
     return {
         **{k: v for k, v in report.items() if k != "content_json"},
-        "content": content_for_presentation(json.loads(report["content_json"])),
+        "content": content,
     }
 
 

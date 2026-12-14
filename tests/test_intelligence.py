@@ -447,6 +447,92 @@ def test_report_detail_is_user_scoped_and_list_is_compact(runtime):
     assert client.get("/intelligence/reports/other", headers=headers).status_code == 404
 
 
+def test_summary_projection_keeps_legacy_briefing_and_finances_without_technical_payload(
+    runtime,
+):
+    r, user = runtime
+    content = {
+        "conclusion": "A restricted phone needs verification before using the projected margin. "
+        * 100,
+        "alert_investigation": "full technical evidence " * 1000,
+        "operations": {"background_cycles": 144, "new_listings": 15, "alerts_sent": 0},
+        "opportunities": [
+            {
+                "item_id": "listing",
+                "profit_mid": 0,
+                "profit_low": -10,
+                "estimated_profit_available": True,
+                "raw_description": "large raw data",
+            }
+        ],
+        "daily_discoveries": [],
+    }
+    intel.write(
+        r.storage,
+        "INSERT INTO intelligence_reports (id,user_id,report_day,title,content_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
+        (
+            "projection",
+            user["id"],
+            "2026-12-13",
+            "Report",
+            json.dumps(content),
+            "now",
+            "now",
+        ),
+    )
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    full = client.get("/intelligence/reports/projection", headers=headers)
+    brief = client.get(
+        "/intelligence/reports/projection?presentation=summary", headers=headers
+    )
+    assert brief.status_code == 200
+    answer = brief.json()["content"]
+    assert answer["briefing"]["legacy_excerpt"]
+    assert answer["operations"]["background_cycles"] == 144
+    assert answer["opportunities"][0]["profit_mid"] == 0
+    assert answer["opportunities"][0]["profit_low"] == -10
+    assert "raw_description" not in answer["opportunities"][0]
+    assert "alert_investigation" not in answer
+    assert len(brief.content) < len(full.content) / 5
+    assert (
+        full.json()["content"]["alert_investigation"] == content["alert_investigation"]
+    )
+
+
+def test_compact_health_does_not_load_completed_research_bodies(runtime, monkeypatch):
+    r, user = runtime
+    statements = []
+    original_rows = intel.rows
+
+    def record(storage, sql, params=()):
+        statements.append(sql)
+        return original_rows(storage, sql, params)
+
+    monkeypatch.setattr(intel, "rows", record)
+    client = TestClient(r.app)
+    token = client.post(
+        "/auth/login", json={"email": user["email"], "password": "test-password"}
+    ).json()["access_token"]
+    headers = {"Authorization": "Bearer " + token}
+    full = client.get("/intelligence/status", headers=headers).json()
+    compact = client.get("/intelligence/status?compact=true", headers=headers).json()
+    assert compact["state"] == full["state"]
+    assert compact["host"] == full["host"]
+    assert "recent_runs" in full and "recent_runs" not in compact
+    assert compact["notices"] == []
+    health_queries = [sql for sql in statements if "FROM intelligence_runs" in sql]
+    assert health_queries and all(
+        "SELECT *" not in sql
+        and "result_json" not in sql
+        and "evidence_json" not in sql
+        for sql in health_queries
+    )
+
+
 def test_declined_analysis_cannot_advance_cursor_or_claim_health(runtime, monkeypatch):
     r, user = runtime
     monkeypatch.setattr(intel, "build_snapshot", lambda *_: snapshot())

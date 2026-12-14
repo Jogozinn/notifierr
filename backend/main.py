@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import socket
+import threading
 import time as monotonic_time
 import uuid
 from collections import Counter
@@ -53,6 +54,7 @@ from .profitability import calculate_cash_profit, ebay_resale_range, full_housin
 from .decision_identity import decision_identity
 from .secrets import SecretConfigurationError, decrypt_secret, encrypt_secret, is_encrypted_secret
 from .storage import USER_ROLES
+from .dashboard_views import card as dashboard_card
 
 
 logging.basicConfig(
@@ -79,6 +81,7 @@ _dashboard_stats_cache: dict[int, tuple[float, dict[str, Any]]] = {}
 _DASHBOARD_STATS_CACHE_SECONDS = 30
 _dashboard_counts_cache: dict[int, tuple[float, dict[str, Any]]] = {}
 _DASHBOARD_COUNTS_CACHE_SECONDS = 15
+_dashboard_counts_locks: dict[int, Any] = {}
 _polling_status_cache: dict[int, tuple[float, dict[str, Any]]] = {}
 _POLLING_STATUS_CACHE_SECONDS = 10
 _bearer = HTTPBearer(auto_error=False)
@@ -2069,16 +2072,17 @@ def _cached_dashboard_stats_for_user(user_id: int) -> dict[str, Any]:
     delivered = storage.successfully_notified_item_ids(user_id)
     tiers = Counter()
     never_notified = 0
-    for item in storage.list_user_items(
+    source_items = storage.list_user_items(
         user_id, limit=500, include_stale=False, lightweight=True,
         source_max_age_hours=max(1, int(settings.dashboard_hot_hours)),
         **resolved.freshness_kwargs(),
-    ):
-        decorated = _decorate_item_for_user(item, user_id=user_id, pricing_context=_cached_pricing_context_for_user(user_id))
+    )
+    # Batch correction/delivery lookups; the previous path queried per listing.
+    for decorated in _decorate_dashboard_items(storage.get_user(user_id), source_items):
         decision = evaluate_alert_decision(decorated, SimpleNamespace(), resolved)
         if decision.tier:
             tiers[decision.tier] += 1
-            if decision.tier in {"GEM", "PROFITABLE"} and str(item.get("item_id") or "") not in delivered:
+            if decision.tier in {"GEM", "PROFITABLE"} and str(decorated.get("item_id") or "") not in delivered:
                 never_notified += 1
     delivery = storage.notification_delivery_metrics(user_id)
     payload["notification_delivery"] = {
@@ -4863,7 +4867,19 @@ def dashboard_counts(
     include_secondary: bool = False,
     user: dict[str, Any] = Depends(require_settings_user),
 ) -> dict[str, Any]:
-    """Short-lived, user-scoped queue counts for the dashboard's first render."""
+    """Small aggregate response using the same bounded evaluation as overview."""
+    return _dashboard_counts_response(_dashboard_overview_payload(user), include_secondary)
+
+
+def _dashboard_overview_payload(user: dict[str, Any]) -> dict[str, Any]:
+    # This lock coalesces HTTP read work only, never scan execution/ownership.
+    user_id = int(user["id"])
+    lock = _dashboard_counts_locks.setdefault(user_id, threading.RLock())
+    with lock:
+        return _build_dashboard_overview_payload(user)
+
+
+def _build_dashboard_overview_payload(user: dict[str, Any]) -> dict[str, Any]:
     user_id = int(user["id"])
     now = monotonic_time.perf_counter()
     cached = _dashboard_counts_cache.get(user_id)
@@ -4871,7 +4887,7 @@ def dashboard_counts(
         payload = copy.deepcopy(cached[1])
         payload["cache_hit"] = True
         payload["age_seconds"] = round(now - cached[0], 2)
-        return _dashboard_counts_response(payload, include_secondary)
+        return payload
 
     started = monotonic_time.perf_counter()
     hot_hours = max(1, int(settings.dashboard_hot_hours))
@@ -4886,6 +4902,8 @@ def dashboard_counts(
     )
     decorated = _decorate_dashboard_items(user, rows)
     counts = {name: 0 for name in _DASHBOARD_QUEUES}
+    preview = []
+    actionable_total = 0
     watermark = ""
     for item in decorated:
         watermark = max(
@@ -4897,8 +4915,14 @@ def dashboard_counts(
         for name in counts:
             if _dashboard_visible_in_queue(item, name, include_ignored=False, include_stale=False):
                 counts[name] += 1
+        if _dashboard_visible_in_queue(item, "actionable", include_ignored=False, include_stale=False):
+            actionable_total += 1
+            if len(preview) < 24:
+                preview.append(dashboard_card(item))
 
     payload = {
+        "_preview": preview,
+        "_actionable_total": actionable_total,
         "counts": counts,
         "computed_at": _utc_now_iso(),
         "age_seconds": 0,
@@ -4913,17 +4937,33 @@ def dashboard_counts(
         },
     }
     _dashboard_counts_cache[user_id] = (monotonic_time.perf_counter(), copy.deepcopy(payload))
-    return _dashboard_counts_response(payload, include_secondary)
+    return payload
 
 
 def _dashboard_counts_response(payload: dict[str, Any], include_secondary: bool) -> dict[str, Any]:
-    response = copy.deepcopy(payload)
+    response = {key: copy.deepcopy(value) for key, value in payload.items() if not key.startswith("_")}
     if not include_secondary:
         response["counts"] = {
             key: response["counts"].get(key, 0)
             for key in ("high_quality", "profitable", "review", "actionable")
         }
     return response
+
+
+@app.get("/items/dashboard/overview")
+def dashboard_overview(
+    limit: int = Query(default=12, ge=1, le=24),
+    user: dict[str, Any] = Depends(require_settings_user),
+) -> dict[str, Any]:
+    """One coherent overview: counts and bounded cards, with unchanged business rules."""
+    payload = _dashboard_overview_payload(user)
+    return {
+        **_dashboard_counts_response(payload, True),
+        "items": payload["_preview"][:limit],
+        "has_more": payload["_actionable_total"] > limit or payload["source_truncated"],
+        "limit": limit,
+        "performance": {**payload["performance"], "returned_items": min(limit, len(payload["_preview"]))},
+    }
 
 
 @app.get("/items/dashboard/needs-data/diagnostics")
@@ -5054,6 +5094,7 @@ def dashboard_items(
     offset: int = Query(default=0, ge=0),
     include_ignored: bool = False,
     include_stale: bool = False,
+    compact: bool = False,
     user: dict[str, Any] = Depends(require_settings_user),
 ) -> dict[str, Any]:
     started = monotonic_time.perf_counter()
@@ -5103,7 +5144,7 @@ def dashboard_items(
     matched.sort(key=lambda item: _dashboard_sort_key(item, sort, queue), reverse=True)
     elapsed_ms = round((monotonic_time.perf_counter() - started) * 1000, 1)
     return {
-        "items": matched[offset:offset + limit],
+        "items": [dashboard_card(item) for item in matched[offset:offset + limit]] if compact else matched[offset:offset + limit],
         "total": len(matched),
         "counts": counts,
         "limit": limit,

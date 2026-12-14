@@ -7,6 +7,7 @@ from backend import main
 from backend.auth import hash_password
 from backend.config import Settings
 from backend.storage import Storage
+from backend.dashboard_views import card
 
 
 def _configure(monkeypatch, tmp_path):
@@ -40,7 +41,9 @@ def _user(storage: Storage, email: str) -> dict:
 
 
 def _headers(client: TestClient, email: str) -> dict[str, str]:
-    response = client.post("/auth/login", json={"email": email, "password": "dashboard-pass"})
+    response = client.post(
+        "/auth/login", json={"email": email, "password": "dashboard-pass"}
+    )
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
@@ -70,22 +73,119 @@ def _item(item_id: str, *, when: datetime, user_status: str = "new") -> dict:
     }
 
 
-def test_dashboard_counts_are_hot_windowed_cached_and_user_scoped(monkeypatch, tmp_path):
+def test_overview_reuses_counts_evaluation_and_returns_only_bounded_cards(
+    monkeypatch, tmp_path
+):
+    storage = _configure(monkeypatch, tmp_path)
+    user = _user(storage, "overview@example.test")
+    for index in range(30):
+        storage.upsert_user_item(
+            user["id"], _item(str(index), when=datetime.now(timezone.utc))
+        )
+    calls = []
+
+    def decorate(_user, rows):
+        calls.append(len(rows))
+        return [
+            {
+                **row,
+                "alert_tier": "REVIEW",
+                "fresh_for_active_queue": True,
+                "raw_description": "private full evidence",
+                "user_note": "private note",
+                "alert_decision": {"eligible": True, "tier": "REVIEW"},
+            }
+            for row in rows
+        ]
+
+    monkeypatch.setattr(main, "_decorate_dashboard_items", decorate)
+    client = TestClient(main.app)
+    headers = _headers(client, user["email"])
+    assert client.get("/items/dashboard/overview").status_code == 401
+    overview = client.get("/items/dashboard/overview?limit=3", headers=headers).json()
+    counts = client.get(
+        "/items/dashboard/counts?include_secondary=true", headers=headers
+    ).json()
+    assert calls == [30]
+    assert overview["counts"] == counts["counts"]
+    assert overview["counts"]["review"] == 30
+    assert len(overview["items"]) == 3 and overview["has_more"]
+    assert "raw_description" not in overview["items"][0]
+    assert "user_note" not in overview["items"][0]
+    assert overview["items"][0]["alert_decision"]["eligible"]
+    assert "_preview" not in counts and "items" not in counts
+    assert counts["cache_hit"]
+
+
+def test_card_projection_does_not_change_financial_values_or_eligibility():
+    item = {
+        "profit_low": 0,
+        "profit_mid": -4,
+        "estimated_profit_available": False,
+        "alert_decision": {"eligible": False, "blocking_reasons": ["HARD_RISK"]},
+        "raw_description": "full description",
+        "cash_profit_analysis": {"large": "data"},
+    }
+    projected = card(item)
+    assert projected["profit_low"] == 0
+    assert projected["profit_mid"] == -4
+    assert projected["estimated_profit_available"] is False
+    assert projected["alert_decision"] == item["alert_decision"]
+    assert "cash_profit_analysis" not in projected
+
+
+def test_stats_batches_corrections_instead_of_one_query_per_listing(
+    monkeypatch, tmp_path
+):
+    storage = _configure(monkeypatch, tmp_path)
+    user = _user(storage, "batch-stats@example.test")
+    for index in range(20):
+        storage.upsert_user_item(
+            user["id"], _item(str(index), when=datetime.now(timezone.utc))
+        )
+    main._dashboard_stats_cache.clear()
+
+    def prohibit_per_item(*args, **kwargs):
+        raise AssertionError("Stats must not query corrections once per listing")
+
+    monkeypatch.setattr(storage, "get_user_item_correction", prohibit_per_item)
+    client = TestClient(main.app)
+    response = client.get("/stats", headers=_headers(client, user["email"]))
+    assert response.status_code == 200
+    assert response.json()["total"] == 20
+
+
+def test_dashboard_counts_are_hot_windowed_cached_and_user_scoped(
+    monkeypatch, tmp_path
+):
     storage = _configure(monkeypatch, tmp_path)
     user_a = _user(storage, "a@example.test")
     user_b = _user(storage, "b@example.test")
     now = datetime.now(timezone.utc)
     for item_id in ("gem", "profitable", "review"):
         storage.upsert_user_item(int(user_a["id"]), _item(item_id, when=now))
-    storage.upsert_user_item(int(user_a["id"]), _item("too-old", when=now - timedelta(hours=37)))
-    storage.upsert_user_item(int(user_a["id"]), _item("ignored", when=now, user_status="ignored"))
+    storage.upsert_user_item(
+        int(user_a["id"]), _item("too-old", when=now - timedelta(hours=37))
+    )
+    storage.upsert_user_item(
+        int(user_a["id"]), _item("ignored", when=now, user_status="ignored")
+    )
     storage.upsert_user_item(int(user_b["id"]), _item("b-review", when=now))
 
-    tiers = {"gem": "GEM", "profitable": "PROFITABLE", "review": "REVIEW", "b-review": "REVIEW"}
+    tiers = {
+        "gem": "GEM",
+        "profitable": "PROFITABLE",
+        "review": "REVIEW",
+        "b-review": "REVIEW",
+    }
 
     def decorate(_user, rows):
         return [
-            {**row, "alert_tier": tiers.get(row["item_id"]), "fresh_for_active_queue": True}
+            {
+                **row,
+                "alert_tier": tiers.get(row["item_id"]),
+                "fresh_for_active_queue": True,
+            }
             for row in rows
         ]
 
@@ -109,7 +209,9 @@ def test_dashboard_counts_are_hot_windowed_cached_and_user_scoped(monkeypatch, t
     assert isolated.json()["counts"]["review"] == 1
 
 
-def test_empty_dashboard_returns_zero_primary_counts_and_empty_preview(monkeypatch, tmp_path):
+def test_empty_dashboard_returns_zero_primary_counts_and_empty_preview(
+    monkeypatch, tmp_path
+):
     storage = _configure(monkeypatch, tmp_path)
     _user(storage, "empty@example.test")
     monkeypatch.setattr(main, "_decorate_dashboard_items", lambda _user, rows: rows)
@@ -135,18 +237,27 @@ def test_dashboard_preview_returns_small_newest_actionable_page(monkeypatch, tmp
     user = _user(storage, "preview@example.test")
     now = datetime.now(timezone.utc)
     for index in range(4):
-        storage.upsert_user_item(int(user["id"]), _item(f"item-{index}", when=now - timedelta(minutes=index)))
+        storage.upsert_user_item(
+            int(user["id"]), _item(f"item-{index}", when=now - timedelta(minutes=index))
+        )
 
-    monkeypatch.setattr(main, "_decorate_dashboard_items", lambda _user, rows: [
-        {**row, "alert_tier": "PROFITABLE", "fresh_for_active_queue": True}
-        for row in rows
-    ])
+    monkeypatch.setattr(
+        main,
+        "_decorate_dashboard_items",
+        lambda _user, rows: [
+            {**row, "alert_tier": "PROFITABLE", "fresh_for_active_queue": True}
+            for row in rows
+        ],
+    )
     with TestClient(main.app) as client:
         headers = _headers(client, "preview@example.test")
         response = client.get("/items/dashboard/preview?limit=2", headers=headers)
 
     assert response.status_code == 200
-    assert [item["item_id"] for item in response.json()["items"]] == ["item-0", "item-1"]
+    assert [item["item_id"] for item in response.json()["items"]] == [
+        "item-0",
+        "item-1",
+    ]
     assert response.json()["has_more"] is True
     assert response.json()["performance"]["returned_items"] == 2
 
@@ -161,8 +272,12 @@ def test_item_detail_query_loads_old_user_owned_listing_directly(monkeypatch, tm
     with TestClient(main.app) as client:
         owner_headers = _headers(client, "owner@example.test")
         other_headers = _headers(client, "other@example.test")
-        response = client.get("/items/detail", params={"item_id": "old/phone-1"}, headers=owner_headers)
-        isolated = client.get("/items/detail", params={"item_id": "old/phone-1"}, headers=other_headers)
+        response = client.get(
+            "/items/detail", params={"item_id": "old/phone-1"}, headers=owner_headers
+        )
+        isolated = client.get(
+            "/items/detail", params={"item_id": "old/phone-1"}, headers=other_headers
+        )
 
     assert response.status_code == 200
     item = response.json()["item"]
